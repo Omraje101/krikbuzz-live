@@ -53,6 +53,17 @@ India AI Open Round 2, Full Stack Developer (Build level). Full brief: `docs/BRI
   If the AI is too slow the message is shown, and a late "block" removes it everywhere (type "chat-removed").
 - Commentary: 2 overs per call, about 130 calls once for all 6 matches. Every line is checked against its ball in code; a bad line
   gets one more try, then a template. `commentaryBy` says "ai" or "template". Lines are checked again when they are loaded.
+- Scorecard: `server/scorecard.js` counts one ball at a time. The server builds the card from stored balls and the page adds each live ball
+  with the same function, so 50 fans cause no request per ball. A gap leaves the card as it is; it is loaded again after every reconnect.
+- Offline: the service worker (`client/public/sw.js`, written by hand) keeps only the HTML and the files it names. HTML comes from the network
+  first (4 s, then the saved one), `/assets/` from the cache. New files are saved before the new HTML, so what is saved always fits together.
+  The scorecard is in localStorage. A page that stays open asks for a new version every 5 minutes and offers "Update".
+- A missing file in `/assets/` must stay 404. HTML and `sw.js` are sent with no-cache.
+- Innings summary: on the last ball of an innings as `summary` { text, highlights, by }. 12 in all, written ahead by a background job, kept in
+  `summaries`. All four lines must pass the check, or the template is used ("by" says which). A template is not stored, so it can still improve.
+- "The last N overs" are the last N x 6 legal balls with the wides and no-balls between them. Partnership runs include extras.
+- Phone: status, score and tabs stay on screen, one view under them; hidden views stay on the page, so typed text is kept. From 52rem: columns.
+- Voice: the browser's own speech recognition, only into the text box, never sent by itself.
 - Ask: the AI never sees the score and never writes a number or a word of the answer. The over number is read from the question by code.
 
 ## Status
@@ -67,9 +78,11 @@ India AI Open Round 2, Full Stack Developer (Build level). Full brief: `docs/BRI
 - [x] M6 commentary for every ball (`server/commentary.js`): in the ball if its line is ready, else later as type "commentary" with
       the ball's seq. "Ask the match" (`server/ask.js`, `server/queries.js`): the AI only picks allowed queries, code counts and
       writes the answer, and refuses what the data can't answer
-- [ ] M7 loading, empty, error and reconnecting states; keyboard and screen reader basics
-- [ ] README.md, ARCHITECTURE.md, load test on the live link
-- [ ] Bonus (+30, any one working live): PWA offline scorecard looks cheapest
+- [x] Full scorecard: GET /api/matches/:id/scorecard, live on the page
+- [x] M7 loading, empty, error, reconnecting and offline states on every tab; keyboard, contrast, reduced motion, 360px
+- [x] G2 innings summary with 3 highlights (`server/summary.js`)
+- [x] Bonus: PWA with offline scorecard. Also voice "Ask the match" (`client/src/speech.js`)
+- [ ] ARCHITECTURE.md; the "What I checked or changed" column in README.md
 
 ## Commands
 `npm run dev` · `npm run dev:client` · `npm run build` · `npm run check-db` · `npm test` · `npm run load-test -- <live link>`

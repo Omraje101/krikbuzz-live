@@ -147,6 +147,9 @@ tr.me th { font-weight: 700; }
 .answer:not(:empty) { margin-top: 0.75rem; padding: 0.75rem; background: var(--plate); border-radius: 4px; overflow-wrap: anywhere; }
 .answer .asked { font-size: 0.875rem; color: var(--ink-soft); }
 
+.mic { display: grid; place-items: center; width: 44px; padding: 0; }
+.mic[aria-pressed='true'] { background: var(--wicket); color: #fff; box-shadow: none; }
+
 /* Chat */
 .messages { max-height: 20rem; margin-top: 0.5rem; overflow-y: auto; overscroll-behavior: contain; background: var(--plate); border-radius: 4px; }
 .messages li { padding: 0.5rem 0.75rem; overflow-wrap: anywhere; }

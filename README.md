@@ -19,8 +19,17 @@ Run `npm run build` before `npm start`: the server checks for `client/dist` once
 While working on the page, use two terminals: `npm run dev` (server) and `npm run dev:client`
 (page on http://localhost:5173, with `/api` and `/ws` passed to port 4000).
 
-Without `GEMINI_API_KEY` chat still works, but only the word list checks messages, Ask uses keywords, and no new commentary is written.
+Without `GEMINI_API_KEY` chat still works, but only the word list checks messages, Ask uses keywords, and no new commentary or innings summary is written.
 With a key, chat messages and questions (never names or emails) go to Google's free tier, which may use them to improve its products.
+
+## Offline, install and voice
+
+After one visit the page opens without internet and shows the last scorecard, with the time of its last update. When the internet is back it
+catches up by itself. `client/public/sw.js` keeps the page's own files, `client/src/device.js` keeps the scorecard. Logins, chat, predictions
+and Ask are never kept by either. "Install app" shows only in browsers that support it (Chrome and Edge do). On an iPhone, use Share, Add to Home Screen.
+
+The microphone in "Ask the match" shows only where the browser has speech recognition. The browser's maker turns the sound into text
+(Chrome sends it to Google). Our server only gets the text, after the fan has checked it and tapped Ask.
 
 ## Check it
 
@@ -47,3 +56,8 @@ npm run load-test -- <link>   # 50 fans for 30 seconds, every ball to everyone w
 | Commentary (`server/commentary.js`, `tests/commentary.test.js`) | Claude Code. The lines themselves are written by Gemini and checked by code | To be filled in | The first prompt gave robotic lines and invented words like "massive", so the prompt was changed and the checker made stricter |
 | Rare connection errors (`server/app.js`) | Claude Code | To be filled in | Two live load tests failed because 1 of 50 fans got HTTP 520 from Render's proxy. 3 of 650 connections failed before raising Node's keep-alive time, 0 of 650 after. That fits the cause Render's docs describe, but is not full proof |
 | Ask the match (`server/ask.js`, `server/queries.js`, `tests/ask.test.js`, `Ask.jsx`) | Claude Code | To be filled in | An early version read "What is the score" as a player called "the", and took "Virat" for our "Vikrant" |
+| Full scorecard (`server/scorecard.js`, `Scorecard.jsx`, `tests/scorecard.test.js`) | Claude Code | To be filled in | Nothing found in testing |
+| Offline app (`client/public/`, `client/src/pwa.js`, `client/src/device.js`, `tests/pwa.test.js`), also tested in Chrome with the network off and with an update from one version to the next | Claude Code, icons included | To be filled in | The server used to answer a missing script with the page itself, which a browser could have kept as a broken script. It gives 404 now |
+| Tabs, desktop columns, checks of every state (`MatchView.jsx`, `Tabs.jsx`) | Claude Code | To be filled in | The status line kept saying "Reconnecting" after the phone went offline |
+| New Ask queries and innings summary (`server/queries.js`, `server/summary.js`, `tests/summary.test.js`) | Claude Code. The summary lines are written by Gemini and checked by code | To be filled in | Nothing found in testing |
+| Voice questions (`client/src/speech.js`) | Claude Code | To be filled in | Tested with a pretend microphone only |

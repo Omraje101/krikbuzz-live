@@ -12,6 +12,7 @@ import { playMatch } from '../server/engine.js';
 import { memoryStore } from '../server/store/memory.js';
 import { scorecardOf } from '../server/scorecard.js';
 import { TEAMS } from '../server/teams.js';
+import { listen as listenToSpeech, SpeechRecognition } from '../client/src/speech.js';
 import { connectToMatch, retryDelay } from '../client/src/connection.js';
 import { addBall, addCommentary, announcement, ballFromCard, breakText, describe, lockText, mergeMessages, nextOver, resultText, situation, thisOver } from '../client/src/match.js';
 
@@ -187,4 +188,27 @@ test('a scoreboard drawn from the saved scorecard says the same as one drawn fro
     assert.equal(ball.inningsEnd, last.inningsEnd);
     assert.equal(situation(ball, TEAMS), situation(last, TEAMS));
   }
+});
+
+test('voice: the text goes to the page, every problem has a message, and stopping is not a problem', () => {
+  assert.equal(SpeechRecognition, null); // Node has none, like some browsers: then there is no button
+  let current;
+  class Recognition { constructor() { current = this; } start() { this.started = true; } abort() { this.onerror({ error: 'aborted' }); this.onend(); } }
+  const start = () => { const log = []; const stop = listenToSpeech({ Recognition, lang: 'en-IN', onText: (t) => log.push(['text', t]), onEnd: (p) => log.push(['end', p]) }); return { log, stop }; };
+
+  const good = start();
+  assert.ok(current.started && current.lang === 'en-IN');
+  current.onresult({ results: [[{ transcript: ' who is the top scorer ' }]] });
+  current.onend();
+  assert.deepEqual(good.log, [['text', 'who is the top scorer'], ['end', '']]);
+
+  for (const [error, message] of [['not-allowed', /blocked/], ['no-speech', /Nothing was heard/], ['network', /internet/], ['something-new', /did not work/]]) {
+    const { log } = start();
+    current.onerror({ error });
+    current.onend();
+    assert.match(log[0][1], message);
+  }
+  const stopped = start();
+  stopped.stop();
+  assert.deepEqual(stopped.log, [['end', '']]);
 });
