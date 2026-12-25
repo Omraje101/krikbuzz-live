@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { get } from './api.js';
 import { connectToMatch } from './connection.js';
 import { addBall, announcement } from './match.js';
 
@@ -8,14 +9,29 @@ export function useMatch(matchId) {
   const [match, setMatch] = useState(null);
   const [balls, setBalls] = useState([]);          // newest first
   const [spoken, setSpoken] = useState('');        // text for screen readers
+  const [board, setBoard] = useState(null);        // leaderboard rows, or null while loading
+  const [boardError, setBoardError] = useState('');
   const connection = useRef(null);
+
+  async function loadBoard() {
+    try {
+      setBoard((await get(`/api/matches/${matchId}/leaderboard`)).leaderboard);
+      setBoardError('');
+    } catch (err) {
+      setBoardError(err.message);
+    }
+  }
 
   useEffect(() => {
     const c = connectToMatch({
       base: window.location.origin,
       matchId,
       onMatch: setMatch,
-      onStatus: setStatus,
+      onStatus: (next) => {
+        setStatus(next);
+        if (next === 'live') loadBoard(); // first load, and again after a reconnect: these messages are not replayed
+      },
+      onLeaderboard: setBoard,
       onReset: () => setBalls([]),
       onBall: (ball, { replayed }) => {
         setBalls((old) => addBall(old, ball));
@@ -34,5 +50,5 @@ export function useMatch(matchId) {
     };
   }, [matchId]);
 
-  return { status, match, balls, spoken, retryNow: () => connection.current.retryNow() };
+  return { status, match, balls, spoken, board, boardError, loadBoard, retryNow: () => connection.current.retryNow() };
 }

@@ -56,3 +56,27 @@ export function situation(ball, teams) {
   if (ball.inningsEnd) return `Innings break. ${teams[bowling].name} need ${runs + 1} to win`;
   return `${teams[batting].name} are batting first`;
 }
+
+/** The next over that can be predicted after this ball, or null during the last over of the match. */
+export function nextOver(ball) {
+  if (!ball) return { loop: 1, innings: 1, over: 1 }; // nothing bowled yet
+  const { loop, innings, over } = ball;
+  if (ball.result) return { loop: loop + 1, innings: 1, over: 1 };
+  if (innings === 1 && (ball.inningsEnd || over === 20)) return { loop, innings: 2, over: 1 };
+  return over === 20 ? null : { loop, innings, over: over + 1 };
+}
+
+export const sameOver = (a, b) => a.loop === b.loop && a.innings === b.innings && a.over === b.over;
+
+/** How long the next over stays open. over: the balls of the current over. */
+export function lockText(ball, over) {
+  if (!ball) return 'Locks with the first ball of the match.';
+  const left = ball.inningsEnd ? 0 : 6 - over.filter((b) => b.legal).length;
+  return left === 0 ? 'Locks with the next ball.' : `Locks after ${plural(left, 'more ball')}.`;
+}
+
+export function resultText({ status, runs, points }) {
+  if (status === 'waiting') return 'Waiting';
+  if (status === 'void') return 'Not bowled';
+  return `${plural(runs, 'run')}, ${plural(points, 'point')}`;
+}

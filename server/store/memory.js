@@ -2,6 +2,8 @@
 export function memoryStore() {
   let balls = [];
   const users = [];
+  const predictions = [];
+  const sameOver = (a, b) => a.matchId === b.matchId && a.loop === b.loop && a.innings === b.innings && a.over === b.over;
   return {
     async insertBall(ball) {
       if (balls.some((b) => b.matchId === ball.matchId && b.seq === ball.seq)) return false;
@@ -24,6 +26,38 @@ export function memoryStore() {
     },
     async userByEmail(email) { return users.find((u) => u.email === email) ?? null; },
     async userById(id) { return users.find((u) => u.id === id) ?? null; },
+    async ballsForScoring(matchId, loop, innings, over) {
+      return balls.filter((b) => b.matchId === matchId && b.loop === loop && b.innings === innings && (b.over === over || b.inningsEnd));
+    },
+    async createPrediction(p) {
+      if (predictions.some((q) => sameOver(q, p) && q.userId === p.userId)) return false;
+      predictions.push(structuredClone(p));
+      return true;
+    },
+    async waitingOvers(matchId) {
+      const waiting = predictions.filter((p) => p.matchId === matchId && p.status === 'waiting');
+      return waiting.filter((p, i) => waiting.findIndex((q) => sameOver(q, p)) === i);
+    },
+    async settlePredictions(over, result) {
+      for (const p of predictions) {
+        if (sameOver(p, over) && p.bucket === over.bucket && p.status === 'waiting') Object.assign(p, result);
+      }
+    },
+    async recentPredictions(matchId, userId, limit) {
+      return predictions.filter((p) => p.matchId === matchId && p.userId === userId).reverse().slice(0, limit);
+    },
+    async pointTotals(matchId, userId) {
+      const totals = new Map();
+      for (const p of predictions) {
+        if (p.matchId !== matchId || p.status !== 'scored' || (userId && p.userId !== userId)) continue;
+        const t = totals.get(p.userId) ?? { userId: p.userId, name: p.name, points: 0, correct: 0, predictions: 0 };
+        t.points += p.points;
+        t.correct += p.points === 10 ? 1 : 0;
+        t.predictions += 1;
+        totals.set(p.userId, t);
+      }
+      return [...totals.values()].sort((a, b) => b.points - a.points || a.name.localeCompare(b.name)).slice(0, 100);
+    },
     async close() {},
   };
 }

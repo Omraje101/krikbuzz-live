@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { createAuth, ensureAdmin } from './auth.js';
 import { Hub } from './hub.js';
+import { createPredictions } from './predictions.js';
 import { Simulator } from './simulator.js';
 import { TEAMS } from './teams.js';
 
@@ -20,7 +21,12 @@ export async function createServer({
   // Each match has its own simulator, so nothing done to one can change the other.
   const matches = new Map();
   const hub = new Hub({ store, hasMatch: (id) => matches.has(id) });
-  const publish = (ball) => hub.publish(ball);
+  const predictions = createPredictions({ store, matches, hub, requireAuth: auth.requireAuth });
+  const publish = (ball) => {
+    hub.publish(ball);
+    // After the ball has gone out, and without waiting for it, so scoring can't delay the live feed.
+    if (ball.overEnd || ball.inningsEnd) predictions.score(ball.matchId);
+  };
   const simulator = new Simulator({ matchId: 'demo', seed, store, intervalMs, publish });
   const friendly = new Simulator({ matchId: 'friendly', seed: 7, store, intervalMs, publish, repeat: false });
   matches.set('demo', { title: 'Pune Panthers v Chennai Comets', simulator });
@@ -52,6 +58,8 @@ export async function createServer({
     res.json({ balls: await store.ballsSince(req.params.id, since) });
   });
 
+  app.use('/api/matches', predictions.router);
+
   app.post('/api/matches/:id/simulate', auth.requireAuth, auth.requireAdmin, (req, res) => {
     const match = matches.get(req.params.id);
     if (!match) return res.status(404).json({ error: 'Match not found' });
@@ -77,11 +85,13 @@ export async function createServer({
 
   const server = http.createServer(app);
   hub.attach(server);
-  await simulator.start();
-  await friendly.load();
+  await Promise.all([simulator.load(), friendly.load()]);
+  // Score what a crash or restart missed, before a new ball can delete an old loop.
+  await Promise.all([predictions.score('demo'), predictions.score('friendly')]);
+  simulator.run();
   if (friendly.last && !friendly.last.result) friendly.run(); // it was in the middle of a match, so carry on
   return {
-    server, simulator,
+    server, simulator, friendly, score: predictions.score,
     async close() {
       simulator.stop();
       friendly.stop();

@@ -10,7 +10,7 @@ import { playMatch } from '../server/engine.js';
 import { memoryStore } from '../server/store/memory.js';
 import { TEAMS } from '../server/teams.js';
 import { connectToMatch, retryDelay } from '../client/src/connection.js';
-import { addBall, announcement, breakText, describe, situation, thisOver } from '../client/src/match.js';
+import { addBall, announcement, breakText, describe, lockText, nextOver, resultText, situation, thisOver } from '../client/src/match.js';
 
 const script = playMatch(2).balls.map((b, i) => ({ ...b, seq: i + 1, loop: 1 }));
 
@@ -132,6 +132,12 @@ test('over, chase and announcements are right on every ball of the match', () =>
     const over = thisOver(balls);
     assert.equal(over.filter((x) => x.legal).length, b.legal ? b.ball : b.ball - 1);
     assert.equal(Boolean(announcement(b)), Boolean(b.wicket || b.overEnd || b.inningsEnd));
+    const next = nextOver(b);
+    const later = script.slice(b.seq); // the offered over must not have begun yet
+    if (next?.loop === 1) assert.ok(!script.slice(0, b.seq).some((x) => x.innings === next.innings && x.over === next.over));
+    if (next?.loop === 1 && b.overEnd) assert.deepEqual([later[0].innings, later[0].over], [next.innings, next.over]);
+    if (next === null) assert.ok(b.innings === 2 && b.over === 20);
+    if (b.overEnd) assert.equal(lockText(b, over), 'Locks with the next ball.');
     if (b.score.target !== null && !b.result) {
       const [need, left] = situation(b, TEAMS).match(/\d+/g).map(Number);
       assert.equal(need, b.score.target - b.score.runs);
@@ -141,4 +147,13 @@ test('over, chase and announcements are right on every ball of the match', () =>
   assert.equal(balls.length, 150);
   assert.equal(situation(script.at(-1), TEAMS), script.at(-1).result);
   assert.match(breakText(script.at(-1)), /^Match over\./);
+});
+
+test('what the prediction panel says', () => {
+  assert.deepEqual(nextOver(undefined), { loop: 1, innings: 1, over: 1 });
+  assert.deepEqual(nextOver({ ...script.at(-1), loop: 3 }), { loop: 4, innings: 1, over: 1 });
+  assert.equal(lockText({}, [{ legal: true }, { legal: false }]), 'Locks after 5 more balls.');
+  assert.equal(lockText({}, Array(5).fill({ legal: true })), 'Locks after 1 more ball.');
+  assert.equal(resultText({ status: 'scored', runs: 1, points: 10 }), '1 run, 10 points');
+  assert.equal(resultText({ status: 'void' }), 'Not bowled');
 });

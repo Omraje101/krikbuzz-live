@@ -67,6 +67,14 @@ export class Hub {
     }
   }
 
+  /** For messages that are not balls. They have no seq and are not replayed. */
+  broadcast(matchId, message) {
+    const text = JSON.stringify(message);
+    for (const { ws } of this.rooms.get(matchId) ?? []) {
+      if (ws.readyState === WebSocket.OPEN && ws.bufferedAmount < MAX_BUFFER) ws.send(text);
+    }
+  }
+
   send(fan, ball, text) {
     if (ball.seq <= fan.lastSeq) return; // already sent during replay
     if (fan.ws.readyState !== WebSocket.OPEN) return;

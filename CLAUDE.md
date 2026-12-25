@@ -29,6 +29,8 @@ India AI Open Round 2, Full Stack Developer (Build level). Full brief: `docs/BRI
 - `since` returns the last 3 loops only (about 30 minutes), so free storage does not fill up.
 - `over` in ball data is 1-based; `label` is cricket style ("4.2" is over 5, ball 2).
 - The demo replays ONE fixed match (seed 2). `seq` keeps rising; `loop` counts replays; `index` is the place in the script.
+- Predictions: the over locks in memory before its first ball is saved. Scoring sweeps every "waiting"
+  prediction after each over and at startup, sets points once, and totals are always summed fresh.
 - So AI commentary is needed only once per `index`: generate in batches (one over per call), store, reuse
   every loop. This gives real AI commentary on every ball within free LLM limits.
 
@@ -37,8 +39,8 @@ India AI Open Round 2, Full Stack Developer (Build level). Full brief: `docs/BRI
 - [x] React scoreboard and feed (mobile-first, in `client/`, built to `client/dist`)
 - [x] M1 signup/login, fan and admin roles, admin-only POST /simulate (starts the extra match "friendly")
 - [ ] Deploy to Render, then load test the live link and check the `trust proxy` hop count
-- [ ] M4 predictions: unique on match + loop + innings + over + user; open until that over's first ball;
-      10 for the right bucket, 3 for the one beside it; live leaderboard
+- [x] M4 predictions: unique on match + loop + innings + over + user; open until that over's first ball;
+      10 for the right bucket, 3 for the one beside it; live leaderboard (`server/predictions.js`)
 - [ ] M5 chat: 5 messages per 10 s (429), AI moderation (422), fallback word list if the LLM is down
 - [ ] M6 commentary sent as a separate message with the ball's seq, never delaying the ball;
       "Ask": code computes the facts, the LLM only words them, refuse what the data can't answer

@@ -38,6 +38,7 @@ export default function App() {
         </nav>
         {/* The key makes React start fresh for another match, so balls of two matches never mix. */}
         <MatchView key={matchId} matchId={matchId} session={session}
+          onLogin={() => { setAuthMode('login'); window.scrollTo(0, 0); }}
           onLoggedOut={() => { logOut(); setAuthMode('login'); }} />
       </main>
 

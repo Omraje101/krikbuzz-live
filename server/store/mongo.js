@@ -5,10 +5,16 @@ export async function mongoStore(uri, dbName) {
   await client.connect();
   const balls = client.db(dbName).collection('balls');
   const users = client.db(dbName).collection('users');
+  const predictions = client.db(dbName).collection('predictions');
   // The database itself refuses two balls with the same number, even if two servers are running.
   await balls.createIndex({ matchId: 1, seq: 1 }, { unique: true });
   await users.createIndex({ email: 1 }, { unique: true });
   await users.createIndex({ id: 1 }, { unique: true });
+
+  // One prediction per fan per over, even if the same request arrives twice at the same moment.
+  await predictions.createIndex({ matchId: 1, loop: 1, innings: 1, over: 1, userId: 1 }, { unique: true });
+  await predictions.createIndex({ matchId: 1, status: 1 }); // for scoring and totals
+  await predictions.createIndex({ matchId: 1, userId: 1 }); // for one fan's own list
 
   /** true if saved, false if a unique index says it already exists. */
   async function insert(collection, doc) {
@@ -31,6 +37,35 @@ export async function mongoStore(uri, dbName) {
     createUser: (user) => insert(users, user),
     userByEmail: (email) => users.findOne({ email }, { projection: { _id: 0 } }),
     userById: (id) => users.findOne({ id }, { projection: { _id: 0 } }),
+
+    /** The balls of one over, plus the ball that ended the innings, if any. */
+    ballsForScoring: (matchId, loop, innings, over) =>
+      balls.find({ matchId, loop, innings, $or: [{ over }, { inningsEnd: true }] }, { projection: { _id: 0 } }).toArray(),
+    createPrediction: (prediction) => insert(predictions, prediction),
+    /** The overs that still have unscored predictions. */
+    async waitingOvers(matchId) {
+      const groups = await predictions.aggregate([
+        { $match: { matchId, status: 'waiting' } },
+        { $group: { _id: { loop: '$loop', innings: '$innings', over: '$over' } } },
+      ]).toArray();
+      return groups.map((g) => g._id);
+    },
+    /** over: { matchId, loop, innings, over, bucket }. Only touches predictions that are still waiting. */
+    settlePredictions: (over, result) => predictions.updateMany({ ...over, status: 'waiting' }, { $set: result }),
+    recentPredictions: (matchId, userId, limit) =>
+      predictions.find({ matchId, userId }, { projection: { _id: 0 } }).sort({ createdAt: -1 }).limit(limit).toArray(),
+    /** Best 100 fans, or only one fan when userId is given. */
+    pointTotals: (matchId, userId) =>
+      predictions.aggregate([
+        { $match: { matchId, status: 'scored', ...(userId && { userId }) } },
+        { $group: {
+          _id: '$userId', name: { $first: '$name' }, points: { $sum: '$points' },
+          correct: { $sum: { $cond: [{ $eq: ['$points', 10] }, 1, 0] } }, predictions: { $sum: 1 },
+        } },
+        { $sort: { points: -1, name: 1 } },
+        { $limit: 100 },
+        { $project: { _id: 0, userId: '$_id', name: 1, points: 1, correct: 1, predictions: 1 } },
+      ]).toArray(),
     close: () => client.close(),
   };
 }

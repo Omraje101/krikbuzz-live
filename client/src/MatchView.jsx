@@ -2,12 +2,22 @@ import { useState } from 'react';
 import { post } from './api.js';
 import { useMatch } from './useMatch.js';
 import Scoreboard from './Scoreboard.jsx';
+import Predict from './Predict.jsx';
+import Leaderboard from './Leaderboard.jsx';
 import Feed from './Feed.jsx';
+import { thisOver } from './match.js';
 
-export default function MatchView({ matchId, session, onLoggedOut }) {
-  const { status, match, balls, spoken, retryNow } = useMatch(matchId);
+export default function MatchView({ matchId, session, onLogin, onLoggedOut }) {
+  const { status, match, balls, spoken, board, boardError, loadBoard, retryNow } = useMatch(matchId);
   const label = statusText(status, match, balls);
   const isAdmin = session?.user.role === 'admin'; // only decides what to show; the server checks every request
+
+  const panels = match && (
+    <>
+      <Predict ball={balls[0]} over={balls.length ? thisOver(balls) : []} {...{ matchId, board, session, onLogin, onLoggedOut }} />
+      <Leaderboard board={board} error={boardError} retry={loadBoard} userId={session?.user.id} />
+    </>
+  );
 
   return (
     <>
@@ -25,8 +35,13 @@ export default function MatchView({ matchId, session, onLoggedOut }) {
         </div>
       )}
       {balls.length > 0
-        ? <div className="columns"><Scoreboard balls={balls} teams={match.teams} /><Feed balls={balls} /></div>
-        : <Placeholder {...{ status, match, retryNow, isAdmin, session, onLoggedOut }} />}
+        ? (
+          <div className="columns">
+            <div className="side"><Scoreboard balls={balls} teams={match.teams} />{panels}</div>
+            <Feed balls={balls} />
+          </div>
+        )
+        : <><Placeholder {...{ status, match, retryNow, isAdmin, session, onLoggedOut }} />{panels}</>}
 
       {/* Always on the page, because screen readers only notice changes inside an existing region. */}
       <p className="sr-only" aria-live="polite">{spoken}</p>

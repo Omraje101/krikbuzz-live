@@ -11,7 +11,8 @@ export class Simulator {
   constructor({ matchId, seed, store, publish, intervalMs = 2500, repeat = true }) {
     Object.assign(this, { matchId, store, publish, intervalMs, repeat });
     this.script = playMatch(seed).balls; // the same match on every loop
-    this.last = null;
+    this.last = null;    // the last ball that was saved
+    this.current = null; // the ball being saved right now, or the last one
     this.timer = null;
     this.stopped = false;
     this.running = false;
@@ -20,6 +21,7 @@ export class Simulator {
   /** Find out where the match was, so it can carry on after a restart. */
   async load() {
     this.last = await this.store.lastBall(this.matchId);
+    this.current = this.last;
   }
 
   /** Not async, so two "start" requests at the same moment can't start it twice. */
@@ -37,6 +39,16 @@ export class Simulator {
   get status() {
     if (this.running) return 'live';
     return this.last ? 'finished' : 'upcoming';
+  }
+
+  /** The loop of the next ball. Goes up as soon as a match ends. */
+  get loop() { return this.nextBall().loop; }
+
+  /** Can fans still predict this over of the current loop? */
+  isOpen(innings, over) {
+    const now = this.current;
+    if (now?.loop !== this.loop) return true; // no ball of this loop has been bowled
+    return innings > now.innings || (innings === now.innings && over > now.over);
   }
 
   stop() {
@@ -69,6 +81,7 @@ export class Simulator {
 
   async tick() {
     const ball = this.nextBall();
+    this.current = ball; // closes predictions for this over BEFORE anyone can see the ball
     if (await this.store.insertBall(ball)) {
       this.advance(ball);
       if (ball.index === 0) await this.store.deleteLoopsBefore(this.matchId, ball.loop - KEEP_LOOPS + 1);
@@ -83,6 +96,7 @@ export class Simulator {
 
   advance(ball) {
     this.last = ball;
+    this.current = ball;
     if (ball.result && !this.repeat) this.running = false; // only the last ball of a match has a result
     this.publish(ball);
   }

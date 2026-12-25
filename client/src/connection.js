@@ -10,7 +10,7 @@ export function retryDelay(attempt, random = Math.random) {
   return longest / 2 + random() * (longest / 2);
 }
 
-export function connectToMatch({ base, matchId, onMatch, onBall, onStatus, onReset }) {
+export function connectToMatch({ base, matchId, onMatch, onBall, onLeaderboard, onStatus, onReset }) {
   let lastSeq = null;  // the last ball we showed; null means we have none yet
   let attempt = 0;     // failed tries in a row
   let wasLive = false;
@@ -39,8 +39,10 @@ export function connectToMatch({ base, matchId, onMatch, onBall, onStatus, onRes
       ws.onopen = () => { wasLive = true; onStatus('live'); };
       ws.onclose = retry; // a failed connection also ends in "close"
       ws.onmessage = (event) => {
-        const ball = JSON.parse(event.data);
-        if (ball.type !== 'ball') return;
+        const message = JSON.parse(event.data);
+        if (message.type === 'leaderboard') return onLeaderboard(message.leaderboard);
+        if (message.type !== 'ball') return;
+        const ball = message;
         if (ball.result) clearTimeout(silenceTimer); // the match may be over
         else expectABall();
         if (lastSeq !== null && ball.seq <= lastSeq) return; // duplicate
