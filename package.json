@@ -6,7 +6,9 @@
     "dev": "node --env-file-if-exists=.env --watch server/index.js",
     "start": "node --env-file-if-exists=.env server/index.js",
     "test": "node --test tests/*.test.js",
-    "load-test": "node scripts/load-test.js"
+    "load-test": "node scripts/load-test.js",
+    "build": "vite build client",
+    "dev:client": "vite client"
   },
   "dependencies": {
     "express": "^5.3.0",

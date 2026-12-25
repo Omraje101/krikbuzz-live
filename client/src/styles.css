@@ -1,0 +1,90 @@
+/* The look: a ground's painted tin scoreboard, with number plates hung on blue enamel. */
+:root {
+  --enamel: #17306b;
+  --enamel-light: #2a4688;
+  --sky: #dce6f2;
+  --plate: #ffffff;
+  --ink: #12204a;
+  --ink-soft: #46557f;
+  --marigold: #f7b500;
+  --four: #1c5fc4;
+  --wicket: #b3202c;
+  /* Narrow fonts that phones and laptops already have, so nothing is downloaded. */
+  --narrow: 'Avenir Next Condensed', 'Roboto Condensed', Bahnschrift, 'Arial Narrow', sans-serif-condensed, sans-serif;
+  color: var(--ink);
+  background: var(--sky);
+  font: 1rem/1.45 'Avenir Next', Roboto, 'Segoe UI', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; }
+ol, ul { list-style: none; padding: 0; }
+em { font-style: normal; font-size: 0.875rem; }
+h1, h2, h3 { line-height: 1.2; }
+
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; box-shadow: 0 0 0 3px var(--marigold); }
+.feed:focus { outline: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: absolute; left: 1rem; top: -4rem; z-index: 1; padding: 0.5rem 1rem; background: var(--plate); color: var(--ink); }
+.skip:focus { top: 0.5rem; }
+button { min-height: 44px; padding: 0 1.25rem; border: 0; border-radius: 4px; background: var(--enamel); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+
+.top { display: flex; justify-content: space-between; align-items: center; max-width: 68rem; margin: auto; padding: 0.75rem 1rem; }
+.top h1 { font: 700 1.375rem/1.2 var(--narrow); }
+.status { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; font-weight: 600; }
+.status::before { content: ''; width: 0.625rem; height: 0.625rem; border-radius: 50%; border: 2px solid var(--ink-soft); }
+.status.live::before { background: var(--wicket); border-color: var(--wicket); }
+
+main { max-width: 68rem; margin: auto; }
+.notice { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 1rem; background: var(--marigold); }
+.notice button { flex: none; }
+.placeholder { min-height: 60vh; padding: 20vh 1rem 0; text-align: center; }
+.placeholder button { margin-top: 1rem; }
+footer { padding: 2rem 1rem; text-align: center; font-size: 0.875rem; color: var(--ink-soft); }
+
+/* Scoreboard */
+.board { padding: 1.25rem 1rem 1.5rem; background: var(--enamel); color: #fff; }
+.board :focus-visible { outline-color: #fff; }
+.board h2 { font-size: 1.125rem; }
+.board h2 span { font-weight: 400; }
+.score { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem 1rem; margin: 1rem 0 0.75rem; }
+.plates { display: flex; align-items: center; gap: 4px; font: 700 3.5rem/1 var(--narrow); font-variant-numeric: tabular-nums; }
+.plate { min-width: 2.75rem; padding: 0.625rem 0.25rem 0.5rem; border-radius: 3px; background: var(--plate); color: var(--ink); text-align: center; box-shadow: 0 3px 0 #0b1a40; transform-origin: top; animation: hang 0.35s ease-out; }
+.slash { padding: 0 0.125rem; }
+@keyframes hang { from { transform: rotateX(-80deg); } }
+.overs strong { font: 700 1.75rem/1 var(--narrow); }
+.situation { font-size: 1.125rem; font-weight: 600; color: var(--marigold); }
+.rates { display: flex; gap: 2rem; margin-top: 0.75rem; }
+.rates div { display: flex; gap: 0.5rem; }
+.rates dd { font-weight: 700; }
+.board h3 { margin: 1.25rem 0 0.5rem; padding-top: 1rem; border-top: 1px solid var(--enamel-light); font-size: 1rem; }
+
+/* The small plate for one ball. Used on the board and in the feed. */
+.mark { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 3px; background: var(--plate); color: var(--ink); font: 700 1.125rem/1 var(--narrow); }
+.mark.six { background: var(--marigold); }
+.mark.four { background: var(--four); color: #fff; }
+.mark.wicket { background: var(--wicket); color: #fff; }
+.mark.empty { background: none; border: 2px dashed #7f95cc; }
+.over { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.board .mark.four, .board .mark.wicket { box-shadow: 0 0 0 2px #fff; }
+
+.players li { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.25rem 0; }
+
+/* Feed */
+.feed { padding: 1.25rem 0; }
+.feed h2 { padding: 0 1rem 0.75rem; font-size: 1.125rem; }
+.break { padding: 0.625rem 1rem; background: #c3d2e8; font-weight: 600; }
+.row { display: grid; grid-template-columns: 2.125rem 2.5rem 1fr auto; gap: 0.625rem; align-items: center; padding: 0.625rem 1rem; border-bottom: 1px solid #c3d2e8; }
+.label, .after { font-variant-numeric: tabular-nums; }
+.after, .who { font-size: 0.875rem; color: var(--ink-soft); }
+.row.four, .row.six, .row.wicket { background: var(--plate); }
+.row.four .what, .row.six .what, .row.wicket .what { font-size: 1.125rem; font-weight: 800; }
+.row.wicket .what { color: var(--wicket); }
+
+@media (min-width: 52rem) {
+  .columns { display: grid; grid-template-columns: 24rem 1fr; gap: 2rem; align-items: start; padding: 1rem; }
+  .board { border-radius: 6px; padding: 1.5rem; }
+  .feed { padding-top: 0; }
+  .notice { margin: 0 1rem; border-radius: 6px; }
+}
+/* Keep the score in view while the feed scrolls, if the window is tall enough to fit it. */
+@media (min-width: 52rem) and (min-height: 42rem) { .board { position: sticky; top: 1rem; } }
+@media (prefers-reduced-motion: reduce) { .plate { animation: none; } }

@@ -1,0 +1,31 @@
+# Krikbuzz Live
+
+A live cricket match centre. One Node service serves the web page, the API and the WebSocket at `/ws`.
+
+## Run it
+
+```
+npm install
+npm run build     # builds the page into client/dist
+npm start         # http://localhost:4000
+```
+
+Without `MONGODB_URI` the server keeps balls in memory and loses them on restart.
+Run `npm run build` before `npm start`: the server checks for `client/dist` once, when it starts.
+
+While working on the page, use two terminals: `npm run dev` (server) and `npm run dev:client`
+(page on http://localhost:5173, with `/api` and `/ws` passed to port 4000).
+
+## Check it
+
+```
+npm test
+npm run load-test -- <link>   # 50 fans for 30 seconds
+```
+
+## How AI was used
+
+| Part | What AI wrote | What I checked or changed | What broke |
+|---|---|---|---|
+| Server (`server/`), its tests, load test, CLAUDE.md | Claude, in a claude.ai chat | To be filled in | To be filled in |
+| Scoreboard page (`client/`, `tests/client.test.js`), this README | Claude Code | To be filled in | Player names wrapped at 360px, so the feed columns were made narrower (the longest pairs still take two lines) |
