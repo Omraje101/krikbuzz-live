@@ -4,6 +4,7 @@ import { useMatch } from './useMatch.js';
 import Scoreboard from './Scoreboard.jsx';
 import Ask from './Ask.jsx';
 import Chat from './Chat.jsx';
+import Scorecard from './Scorecard.jsx';
 import Predict from './Predict.jsx';
 import Leaderboard from './Leaderboard.jsx';
 import Feed from './Feed.jsx';
@@ -11,7 +12,7 @@ import { thisOver } from './match.js';
 
 export default function MatchView({ matchId, session, onLogin, onLoggedOut }) {
   const {
-    status, match, balls, spoken, board, boardError, loadBoard, messages, chatError, loadChat, addMessage, retryNow,
+    status, match, balls, spoken, card, cardError, loadCard, board, boardError, loadBoard, messages, chatError, loadChat, addMessage, retryNow,
   } = useMatch(matchId);
   const label = statusText(status, match, balls);
   const isAdmin = session?.user.role === 'admin'; // only decides what to show; the server checks every request
@@ -49,7 +50,7 @@ export default function MatchView({ matchId, session, onLogin, onLoggedOut }) {
         ? (
           <div className="columns">
             <div className="side"><Scoreboard balls={balls} teams={match.teams} />{panels}</div>
-            <div>{talk}<Feed balls={balls} /></div>
+            <div>{talk}<Scorecard card={card} error={cardError} retry={loadCard} /><Feed balls={balls} /></div>
           </div>
         )
         : <><Placeholder {...{ status, match, retryNow, isAdmin, session, onLoggedOut }} />{panels}{talk}</>}

@@ -11,6 +11,7 @@ import { createCommentary } from './commentary.js';
 import { Hub } from './hub.js';
 import { createModerator } from './moderation.js';
 import { createPredictions } from './predictions.js';
+import { scorecardOf } from './scorecard.js';
 import { Simulator } from './simulator.js';
 import { TEAMS } from './teams.js';
 
@@ -84,6 +85,12 @@ export async function createServer({
     const missed = hub.missedFromMemory(req.params.id, since);
     if (missed) return res.type('json').send(`{"balls":[${missed.map(([, text]) => text).join(',')}]}`); // the text is ready-made
     res.json({ balls: await store.ballsSince(req.params.id, since) });
+  });
+
+  app.get('/api/matches/:id/scorecard', async (req, res) => {
+    if (!matches.has(req.params.id)) return res.status(404).json({ error: 'Match not found' });
+    const balls = hub.ballsInMemory(req.params.id) ?? await store.ballsSince(req.params.id, 0);
+    res.json({ scorecard: scorecardOf(balls.filter((b) => b.loop === balls.at(-1).loop)) }); // the newest loop is "this match"
   });
 
   app.use('/api/matches', predictions.router, chat.router, ask.router);

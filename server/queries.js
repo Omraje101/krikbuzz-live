@@ -1,6 +1,7 @@
 // The questions we can answer, worked out from the stored balls of one match. Pure code: no AI, no database.
 // Every number a fan reads in an answer is counted here.
 import { oversText } from './engine.js';
+import { scorecardOf } from './scorecard.js';
 import { TEAMS } from './teams.js';
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : word === 'six' ? 'es' : 's'}`;
@@ -9,33 +10,10 @@ const ORDINAL = { 1: 'first', 2: 'second' };
 
 // ---------- counting ----------
 
-export function battingFigures(balls) {
-  const all = new Map();
-  const get = (name) => all.get(name) ?? all.set(name, { name, runs: 0, balls: 0, fours: 0, sixes: 0, out: null }).get(name);
-  for (const b of balls) {
-    const batter = get(b.striker);
-    batter.runs += b.runs.bat;
-    if (b.extraType !== 'wide') batter.balls++; // a wide is not a ball faced
-    if (b.runs.bat === 4) batter.fours++;
-    if (b.runs.bat === 6) batter.sixes++;
-    if (b.wicket) batter.out = b.wicket.how;
-    for (const { name } of b.score.batters) get(name); // at the crease, maybe without a ball yet
-  }
-  return [...all.values()];
-}
+const battingFigures = (balls) => scorecardOf(balls).innings.flatMap((i) => i.batters);
+const bowlingFigures = (balls) => scorecardOf(balls).innings.flatMap((i) => i.bowlers);
 
-export function bowlingFigures(balls) {
-  const all = new Map();
-  for (const b of balls) {
-    const bowler = all.get(b.bowler) ?? all.set(b.bowler, { name: b.bowler, wickets: 0, runs: 0, legalBalls: 0 }).get(b.bowler);
-    bowler.runs += b.runs.bat + (b.extraType === 'wide' || b.extraType === 'noball' ? b.runs.extra : 0); // byes are not the bowler's fault
-    if (b.legal) bowler.legalBalls++;
-    if (b.wicket && b.wicket.how !== 'run out') bowler.wickets++;
-  }
-  return [...all.values()];
-}
-
-export function overTotals(balls) {
+function overTotals(balls) {
   const all = new Map();
   for (const b of balls) {
     const key = `${b.innings}-${b.over}`;

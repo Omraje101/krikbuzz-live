@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { get } from './api.js';
+import { addToCard } from '../../server/scorecard.js';
 import { connectToMatch } from './connection.js';
 import { addBall, addCommentary, announcement, mergeMessages } from './match.js';
 
@@ -9,13 +10,27 @@ export function useMatch(matchId) {
   const [match, setMatch] = useState(null);
   const [balls, setBalls] = useState([]);          // newest first
   const [spoken, setSpoken] = useState('');        // text for screen readers
+  const [card, setCard] = useState(null);          // the scorecard, or null while loading
+  const [cardError, setCardError] = useState('');
   const [board, setBoard] = useState(null);        // leaderboard rows, or null while loading
   const [boardError, setBoardError] = useState('');
   const [messages, setMessages] = useState(null);  // chat, oldest first, or null while loading
   const [chatError, setChatError] = useState('');
+  const liveBalls = useRef([]);     // balls that came since the last (re)connect, oldest first
   const liveChat = useRef([]);      // messages that came since the last (re)connect
   const removed = useRef(new Set()); // ids of messages that were blocked late
   const connection = useRef(null);
+
+  // Balls that arrived while the card was loading are added to it.
+  async function loadCard() {
+    try {
+      const { scorecard } = await get(`/api/matches/${matchId}/scorecard`);
+      setCard(liveBalls.current.filter((b) => b.seq > scorecard.seq).reduce(addToCard, scorecard));
+      setCardError('');
+    } catch (err) {
+      setCardError(err.message);
+    }
+  }
 
   async function loadBoard() {
     try {
@@ -55,7 +70,7 @@ export function useMatch(matchId) {
       onMatch: setMatch,
       onStatus: (next) => {
         setStatus(next);
-        if (next === 'live') { liveChat.current = []; loadBoard(); loadChat(); } // first load, and again after a reconnect: these are not replayed
+        if (next === 'live') { liveBalls.current = []; liveChat.current = []; loadCard(); loadBoard(); loadChat(); } // first load, and again after a reconnect: these are not replayed
       },
       onLeaderboard: setBoard,
       onChat: addMessage,
@@ -64,6 +79,8 @@ export function useMatch(matchId) {
       onReset: () => setBalls([]),
       onBall: (ball, { replayed }) => {
         setBalls((old) => addBall(old, ball));
+        liveBalls.current = [...liveBalls.current.slice(-50), ball]; // 50 balls is two minutes, enough for any slow answer
+        setCard((old) => old && addToCard(old, ball));
         const text = announcement(ball);
         if (text && !replayed) setSpoken(text); // don't read out old balls after a reconnect
       },
@@ -80,7 +97,7 @@ export function useMatch(matchId) {
   }, [matchId]);
 
   return {
-    status, match, balls, spoken, board, boardError, loadBoard, messages, chatError, loadChat, addMessage,
+    status, match, balls, spoken, card, cardError, loadCard, board, boardError, loadBoard, messages, chatError, loadChat, addMessage,
     retryNow: () => connection.current.retryNow(),
   };
 }
