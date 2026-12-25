@@ -1,7 +1,7 @@
 // The only file that talks to an AI. Plain fetch, no SDK. Free tier only: billing is never enabled.
 // Callers must be ready for ask() to throw, because a timeout or a used-up quota is normal.
 
-// When we measured, 3.1 answered in about 1 second and 3.5 often took 3 to 4, so 3.5 is only the backup.
+// Free-tier speed changes a lot, from 0.5 to over 4 seconds. 3.1 was usually faster when we measured, so it goes first.
 const MODELS = ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite'];
 const FIRST_MODEL_MS = 1500; // the first model gets this long, the backup gets the rest of the time
 const url = (model) => `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
