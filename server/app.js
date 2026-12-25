@@ -11,8 +11,10 @@ import { TEAMS } from './teams.js';
 
 const DIST = fileURLToPath(new URL('../client/dist', import.meta.url));
 
+const DEMO_SEEDS = [2, 10, 16, 24, 29]; // five different matches, one per loop. Keep 2 first: see simulator.js
+
 export async function createServer({
-  store, intervalMs, seed = 2, admin = null, trustProxy = false,
+  store, intervalMs, seeds = DEMO_SEEDS, admin = null, trustProxy = false,
   jwtSecret = randomBytes(32).toString('hex'), // tests and laptops only; index.js requires a real one in production
 }) {
   if (admin) await ensureAdmin(store, admin);
@@ -27,8 +29,8 @@ export async function createServer({
     // After the ball has gone out, and without waiting for it, so scoring can't delay the live feed.
     if (ball.overEnd || ball.inningsEnd) predictions.score(ball.matchId);
   };
-  const simulator = new Simulator({ matchId: 'demo', seed, store, intervalMs, publish });
-  const friendly = new Simulator({ matchId: 'friendly', seed: 7, store, intervalMs, publish, repeat: false });
+  const simulator = new Simulator({ matchId: 'demo', seeds, store, intervalMs, publish });
+  const friendly = new Simulator({ matchId: 'friendly', seeds: [7], store, intervalMs, publish, repeat: false });
   matches.set('demo', { title: 'Pune Panthers v Chennai Comets', simulator });
   matches.set('friendly', { title: 'Friendly: Pune Panthers v Chennai Comets', simulator: friendly });
 

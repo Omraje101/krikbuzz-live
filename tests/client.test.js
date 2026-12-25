@@ -29,7 +29,7 @@ function connect(port) {
   return { ...connection, log };
 }
 async function bowl(store, n) {
-  const sim = new Simulator({ matchId: 'demo', seed: 2, store, publish() {} });
+  const sim = new Simulator({ matchId: 'demo', seeds: [2], store, publish() {} });
   sim.last = await store.lastBall('demo');
   for (let i = 0; i < n; i++) await sim.tick();
 }

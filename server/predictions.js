@@ -24,6 +24,15 @@ export function overResult(balls, over) {
   return { status: 'waiting' };
 }
 
+/** The loop fans can predict now. As soon as a match ends, that is the next one. ball: the latest ball, or null. */
+export const loopAfter = (ball) => (ball ? ball.loop + (ball.result ? 1 : 0) : 1);
+
+/** Can fans still predict this over, if "ball" is the latest one? */
+export function isOpen(ball, innings, over) {
+  if (!ball || ball.result) return true; // no ball of this loop has been bowled
+  return innings > ball.innings || (innings === ball.innings && over > ball.over);
+}
+
 /** Adds the rank. Equal points share a rank: 1, 2, 2, 4. */
 export function ranked(rows) {
   return rows.map((row) => ({ rank: 1 + rows.filter((r) => r.points > row.points).length, ...row }));
@@ -46,7 +55,7 @@ export function createPredictions({ store, matches, hub, requireAuth }) {
       for (const { loop, innings, over } of await store.waitingOvers(matchId)) {
         let { status, runs } = overResult(await store.ballsForScoring(matchId, loop, innings, over), over);
         // An old loop with no balls left can never be scored.
-        if (status === 'waiting' && loop < matches.get(matchId).simulator.loop) { status = 'void'; runs = null; }
+        if (status === 'waiting' && loop < loopAfter(matches.get(matchId).simulator.last)) { status = 'void'; runs = null; }
         if (status === 'waiting') continue;
         for (const bucket of BUCKETS) {
           const points = status === 'scored' ? pointsFor(bucket, runs) : 0;
@@ -72,10 +81,14 @@ export function createPredictions({ store, matches, hub, requireAuth }) {
     if (!Number.isInteger(over) || over < 1 || over > OVERS) return res.status(400).json({ error: `over must be a whole number from 1 to ${OVERS}` });
     if (!BUCKETS.includes(bucket)) return res.status(400).json({ error: `bucket must be one of ${BUCKETS.join(', ')}` });
 
-    const { simulator } = matches.get(req.params.id);
-    if (!simulator.isOpen(innings, over)) return res.status(409).json({ error: 'This over has already started' });
+    // Two views of "now". Memory knows about a ball that is still being saved. The database knows about a ball
+    // that another server bowled, which happens for a moment during a deploy. Trust whichever is further ahead.
+    const saved = await store.lastBall(req.params.id);
+    const { current } = matches.get(req.params.id).simulator; // read after the wait, so it is up to date
+    const latest = (saved?.seq ?? 0) > (current?.seq ?? 0) ? saved : current;
+    if (!isOpen(latest, innings, over)) return res.status(409).json({ error: 'This over has already started' });
     const prediction = {
-      matchId: req.params.id, loop: simulator.loop, innings, over, userId: req.user.id, bucket,
+      matchId: req.params.id, loop: loopAfter(latest), innings, over, userId: req.user.id, bucket,
       name: req.user.name, // copied here so the leaderboard needs only one collection
       status: 'waiting', runs: null, points: 0, createdAt: Date.now(),
     };

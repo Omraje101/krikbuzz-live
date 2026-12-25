@@ -3,14 +3,14 @@ import { playMatch } from './engine.js';
 const KEEP_LOOPS = 3; // about 30 minutes of history; stops a free database from filling up
 
 /**
- * Drives one match. With repeat it starts again when it ends (demo); without, it stops at the end until run() is called again (friendly).
+ * Drives one match. With repeat it starts the next one when it ends (demo); without, it stops at the end until run() is called again (friendly).
  * Every tick: work out the next ball, SAVE it, then publish it.
  * Saving first means a fan can never see a ball that replay cannot find.
  */
 export class Simulator {
-  constructor({ matchId, seed, store, publish, intervalMs = 2500, repeat = true }) {
-    Object.assign(this, { matchId, store, publish, intervalMs, repeat });
-    this.script = playMatch(seed).balls; // the same match on every loop
+  constructor({ matchId, seeds, store, publish, intervalMs = 2500, repeat = true }) {
+    Object.assign(this, { matchId, seeds, store, publish, intervalMs, repeat });
+    this.scripts = new Map(); // seed -> every ball of that match
     this.last = null;    // the last ball that was saved
     this.current = null; // the ball being saved right now, or the last one
     this.timer = null;
@@ -41,16 +41,6 @@ export class Simulator {
     return this.last ? 'finished' : 'upcoming';
   }
 
-  /** The loop of the next ball. Goes up as soon as a match ends. */
-  get loop() { return this.nextBall().loop; }
-
-  /** Can fans still predict this over of the current loop? */
-  isOpen(innings, over) {
-    const now = this.current;
-    if (now?.loop !== this.loop) return true; // no ball of this loop has been bowled
-    return innings > now.innings || (innings === now.innings && over > now.over);
-  }
-
   stop() {
     this.stopped = true;
     clearTimeout(this.timer);
@@ -69,13 +59,28 @@ export class Simulator {
     }, Math.max(0, at - Date.now()));
   }
 
+  /** The same seed always gives the same balls, so each match is worked out once and kept. */
+  script(seed) {
+    if (!this.scripts.has(seed)) this.scripts.set(seed, playMatch(seed).balls);
+    return this.scripts.get(seed);
+  }
+
   nextBall() {
-    let loop = this.last?.loop ?? 1;
-    let index = (this.last?.index ?? -1) + 1;
-    if (index >= this.script.length) { loop++; index = 0; }
+    let loop = 1, index = 0, seed = this.seeds[0];
+    if (this.last) {
+      // Finish the match we are in. Its seed is on every ball; balls saved before that was added used the first seed.
+      loop = this.last.loop;
+      index = this.last.index + 1;
+      seed = this.last.seed ?? this.seeds[0];
+      if (index >= this.script(seed).length) {
+        loop++;
+        index = 0;
+        seed = this.seeds[(loop - 1) % this.seeds.length]; // loop 1 uses the first seed, loop 2 the second...
+      }
+    }
     return {
       type: 'ball', matchId: this.matchId, seq: (this.last?.seq ?? 0) + 1,
-      loop, index, ...this.script[index], ts: Date.now(),
+      loop, seed, index, ...this.script(seed)[index], ts: Date.now(),
     };
   }
 

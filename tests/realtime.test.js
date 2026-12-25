@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { WebSocket } from 'ws';
 import { createServer } from '../server/app.js';
+import { playMatch } from '../server/engine.js';
 import { Simulator } from '../server/simulator.js';
 import { memoryStore } from '../server/store/memory.js';
 import { mongoStore } from '../server/store/mongo.js';
@@ -79,7 +80,7 @@ test('reconnect replays missed balls, even when the database is slow', async () 
 test('restart continues the numbering; two servers never fork the match', async () => {
   const store = await newStore();
   const seen = [[], []];
-  const sims = seen.map((list) => new Simulator({ matchId: 'demo', seed: 2, store, intervalMs: 30, publish: (b) => list.push(b) }));
+  const sims = seen.map((list) => new Simulator({ matchId: 'demo', seeds: [2, 10], store, intervalMs: 30, publish: (b) => list.push(b) }));
   await sims[0].start();
   await sleep(300);
   await sims[1].start(); // second server joins midway
@@ -95,12 +96,59 @@ test('restart continues the numbering; two servers never fork the match', async 
 
 test('the match loops, and old loops are deleted', async () => {
   const store = await newStore();
-  const sim = new Simulator({ matchId: 'demo', seed: 2, store, publish() {} });
-  const n = sim.script.length;
+  const sim = new Simulator({ matchId: 'demo', seeds: [2], store, publish() {} });
+  const n = sim.script(2).length;
   for (let i = 0; i < n * 4 + 1; i++) await sim.tick();
   const balls = await store.ballsSince('demo', 0);
   assert.equal(sim.last.loop, 5);
   assert.equal(balls[0].loop, 3);
   assertNoGaps(balls.map((b) => b.seq));
   await store.close();
+});
+
+const SEEDS = [2, 10, 16, 24, 29];
+// What was bowled, without the parts that differ between two plays of the same match.
+const facts = ({ type, matchId, seq, loop, seed, index, ts, ...ball }) => ball;
+
+test('the demo rotates through five matches, then starts from the first again', async () => {
+  const balls = [];
+  const sim = new Simulator({ matchId: 'demo', seeds: SEEDS, store: memoryStore(), publish: (b) => balls.push(b) });
+  while (sim.last?.loop !== 7) await sim.tick();
+  assertNoGaps(balls.map((b) => b.seq));
+  for (const [i, seed] of [...SEEDS, 2].entries()) {
+    const match = balls.filter((b) => b.loop === i + 1);
+    assert.ok(match.every((b) => b.seed === seed));
+    assert.deepEqual(match.map(facts), playMatch(seed).balls); // each one complete and unmixed
+  }
+  assert.equal(sim.last.seed, 10);
+});
+
+test('a restart in the middle of any of the matches finishes that same match', async () => {
+  for (const [i, seed] of SEEDS.entries()) {
+    const store = memoryStore();
+    const script = playMatch(seed).balls;
+    await store.insertBall({ matchId: 'demo', seq: 500, loop: i + 1, seed, index: 99, ...script[99] });
+    const sim = new Simulator({ matchId: 'demo', seeds: SEEDS, store, publish() {} });
+    await sim.load();
+    for (let n = 100; n < script.length; n++) await sim.tick();
+    assert.deepEqual((await store.ballsSince('demo', 500)).map(facts), script.slice(100));
+    await sim.tick();
+    assert.deepEqual([sim.last.loop, sim.last.index, sim.last.seed], [i + 2, 0, SEEDS[(i + 1) % 5]]);
+  }
+});
+
+test('an old last ball without a seed is finished as seed 2, whatever its loop', async () => {
+  for (const loop of [1, 4]) {
+    const store = memoryStore();
+    const script = playMatch(2).balls;
+    await store.insertBall({ matchId: 'demo', seq: 187, loop, index: 186, ...script[186] });
+    const sim = new Simulator({ matchId: 'demo', seeds: SEEDS, store, publish() {} });
+    await sim.load();
+    for (let n = 187; n < script.length; n++) await sim.tick();
+    const rest = await store.ballsSince('demo', 187);
+    assert.deepEqual(rest.map(facts), script.slice(187));
+    assert.ok(rest.every((b) => b.seed === 2));
+    await sim.tick();
+    assert.equal(sim.last.seed, SEEDS[loop % 5]);
+  }
 });

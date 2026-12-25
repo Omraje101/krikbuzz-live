@@ -105,7 +105,7 @@ test('an over locks before its first ball is saved, and a wide locks it too', as
   } });
   try {
     const token = await app.fan('asha');
-    app.simulator.script = [{ innings: 1, over: 1, ball: 1, runs: { total: 1 }, extraType: 'wide', legal: false }, ...app.simulator.script];
+    app.simulator.scripts.set(2, [{ innings: 1, over: 1, ball: 1, runs: { total: 1 }, extraType: 'wide', legal: false }, ...app.simulator.script(2)]);
     assert.equal((await app.predict(token, 1, 1, '0-5'))[0], 201); // before the match
 
     const other = await app.fan('ravi');
@@ -236,4 +236,29 @@ test('a prediction whose balls were already deleted becomes void, not waiting fo
   try {
     assert.equal((await store.recentPredictions('demo', 'asha', 1))[0].status, 'void');
   } finally { await app.close(); }
+});
+
+test('two servers on one store: the one that is a ball behind refuses a late prediction', async () => {
+  const store = memoryStore();
+  const ahead = await start(store);
+  const behind = await start(store);
+  try {
+    const token = await ahead.fan('asha');
+    await ahead.bowlUntil((b) => b.overEnd);
+    await behind.simulator.load(); // both have now seen over 1
+    await ahead.bowl(1);           // only one server knows that over 2 has started
+    assert.equal(behind.simulator.current.over, 1);
+    const [status, body] = await behind.predict(token, 1, 2, '0-5');
+    assert.equal(status, 409);
+    assert.equal(body.error, 'This over has already started');
+    assert.equal((await behind.predict(token, 1, 3, '0-5'))[0], 201);
+    assert.equal((await ahead.predict(token, 1, 3, '0-5'))[0], 409); // one per over across both servers
+
+    // The other server finished the match: a prediction belongs to the new loop, not the old one.
+    await ahead.bowlUntil((b) => b.result);
+    const [, { prediction }] = await behind.predict(token, 1, 1, '0-5');
+    assert.equal(prediction.loop, 2);
+    await ahead.bowl(1);
+    assert.equal((await behind.predict(token, 1, 1, '6-10'))[0], 409);
+  } finally { await behind.close(); await ahead.close(); }
 });

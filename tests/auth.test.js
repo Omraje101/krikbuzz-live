@@ -184,13 +184,13 @@ test('a started friendly carries on after a restart, an unstarted one waits', as
 
 test('a finished friendly stays finished after a restart', async () => {
   const store = memoryStore();
-  const sim = new Simulator({ matchId: 'friendly', seed: 7, store, publish() {}, repeat: false });
-  for (let i = 0; i < sim.script.length; i++) await sim.tick();
+  const sim = new Simulator({ matchId: 'friendly', seeds: [7], store, publish() {}, repeat: false });
+  for (let i = 0; i < sim.script(7).length; i++) await sim.tick();
   const app = await start({ store });
   try {
     await sleep(100);
     assert.equal((await app.matches())[1].status, 'finished');
-    assert.equal((await app.matches())[1].lastSeq, sim.script.length);
+    assert.equal((await app.matches())[1].lastSeq, sim.script(7).length);
   } finally { await app.close(); }
 });
 

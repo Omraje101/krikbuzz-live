@@ -28,10 +28,12 @@ India AI Open Round 2, Full Stack Developer (Build level). Full brief: `docs/BRI
 - Reconnect: the fan joins the room first, live balls wait, missed balls are sent, then the waiting ones.
 - `since` returns the last 3 loops only (about 30 minutes), so free storage does not fill up.
 - `over` in ball data is 1-based; `label` is cricket style ("4.2" is over 5, ball 2).
-- The demo replays ONE fixed match (seed 2). `seq` keeps rising; `loop` counts replays; `index` is the place in the script.
-- Predictions: the over locks in memory before its first ball is saved. Scoring sweeps every "waiting"
+- The demo rotates through FIVE fixed matches, one per loop: seeds 2, 10, 16, 24, 29. The seed is saved on every ball, so a
+  restart finishes the match it was in. Demo balls without a seed are from seed 2. "friendly" always uses seed 7.
+  `seq` keeps rising; `loop` counts matches played; `index` is the place in that match's script.
+- Predictions: the over locks in memory before its first ball is saved, and the latest ball in the database is checked too. Scoring sweeps every "waiting"
   prediction after each over and at startup, sets points once, and totals are always summed fresh.
-- So AI commentary is needed only once per `index`: generate in batches (one over per call), store, reuse
+- So AI commentary is cached by `seed` + `index`, about 1,250 balls in all for the demo: generate in batches (one over per call), store, reuse
   every loop. This gives real AI commentary on every ball within free LLM limits.
 
 ## Status
