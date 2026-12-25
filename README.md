@@ -31,3 +31,5 @@ npm run load-test -- <link>   # 50 fans for 30 seconds
 |---|---|---|---|
 | Server (`server/`), its tests, load test, CLAUDE.md | Claude, in a claude.ai chat | To be filled in | To be filled in |
 | Scoreboard page (`client/`, `tests/client.test.js`), this README | Claude Code | To be filled in | Player names wrapped at 360px, so the feed columns were made narrower (the longest pairs still take two lines) |
+| Deployment setup (`MONGODB_DB`, `scripts/check-db.js`) | Claude Code | To be filled in | Nothing |
+| Login and roles (`server/auth.js`, the "friendly" match, `tests/auth.test.js`, login pages) | Claude Code | To be filled in | "Not started" first showed the red live dot |

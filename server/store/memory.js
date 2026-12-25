@@ -1,6 +1,7 @@
 // Same functions as mongo.js, kept in RAM. For tests and quick local runs only.
 export function memoryStore() {
   let balls = [];
+  const users = [];
   return {
     async insertBall(ball) {
       if (balls.some((b) => b.matchId === ball.matchId && b.seq === ball.seq)) return false;
@@ -16,6 +17,13 @@ export function memoryStore() {
     async deleteLoopsBefore(matchId, loop) {
       balls = balls.filter((b) => b.matchId !== matchId || b.loop >= loop);
     },
+    async createUser(user) {
+      if (users.some((u) => u.email === user.email)) return false;
+      users.push(structuredClone(user));
+      return true;
+    },
+    async userByEmail(email) { return users.find((u) => u.email === email) ?? null; },
+    async userById(id) { return users.find((u) => u.id === id) ?? null; },
     async close() {},
   };
 }

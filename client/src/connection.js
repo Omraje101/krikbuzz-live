@@ -35,13 +35,14 @@ export function connectToMatch({ base, matchId, onMatch, onBall, onStatus, onRes
 
       const since = lastSeq ?? Math.max(0, match.lastSeq - FIRST_LOAD_BALLS);
       ws = new WebSocket(`${base.replace(/^http/, 'ws')}/ws?matchId=${matchId}&since=${since}`);
-      waitForNextMessage();
+      if (match.status === 'live') expectABall(); // silence is normal before a match starts and after it ends
       ws.onopen = () => { wasLive = true; onStatus('live'); };
       ws.onclose = retry; // a failed connection also ends in "close"
       ws.onmessage = (event) => {
-        waitForNextMessage();
         const ball = JSON.parse(event.data);
         if (ball.type !== 'ball') return;
+        if (ball.result) clearTimeout(silenceTimer); // the match may be over
+        else expectABall();
         if (lastSeq !== null && ball.seq <= lastSeq) return; // duplicate
         lastSeq = ball.seq;
         attempt = 0; // reset on a real ball, not on open: a server that opens and closes stays backed off
@@ -59,7 +60,7 @@ export function connectToMatch({ base, matchId, onMatch, onBall, onStatus, onRes
   }
 
   // A phone that loses signal often gets no "close" event, so we also watch for silence.
-  function waitForNextMessage() {
+  function expectABall() {
     clearTimeout(silenceTimer);
     silenceTimer = setTimeout(retry, SILENCE_MS);
   }

@@ -34,8 +34,9 @@ India AI Open Round 2, Full Stack Developer (Build level). Full brief: `docs/BRI
 
 ## Status
 - [x] Scoring engine, simulator, WebSocket hub, replay, MongoDB store, GET health/matches/balls
-- [ ] React scoreboard and feed (mobile-first, in `client/`, built to `client/dist`), then deploy
-- [ ] M1 signup/login, fan and admin roles, admin-only POST /simulate
+- [x] React scoreboard and feed (mobile-first, in `client/`, built to `client/dist`)
+- [x] M1 signup/login, fan and admin roles, admin-only POST /simulate (starts the one-off match "friendly")
+- [ ] Deploy to Render, then load test the live link and check the `trust proxy` hop count
 - [ ] M4 predictions: unique on match + loop + innings + over + user; open until that over's first ball;
       10 for the right bucket, 3 for the one beside it; live leaderboard
 - [ ] M5 chat: 5 messages per 10 s (429), AI moderation (422), fallback word list if the LLM is down
@@ -46,5 +47,5 @@ India AI Open Round 2, Full Stack Developer (Build level). Full brief: `docs/BRI
 - [ ] Bonus (+30, any one working live): PWA offline scorecard looks cheapest
 
 ## Commands
-`npm run dev` · `npm test` · `npm run load-test -- <live link>`
+`npm run dev` · `npm run dev:client` · `npm run build` · `npm run check-db` · `npm test` · `npm run load-test -- <live link>`
 Without `MONGODB_URI` the server runs in memory.

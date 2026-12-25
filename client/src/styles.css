@@ -26,10 +26,30 @@ h1, h2, h3 { line-height: 1.2; }
 .skip { position: absolute; left: 1rem; top: -4rem; z-index: 1; padding: 0.5rem 1rem; background: var(--plate); color: var(--ink); }
 .skip:focus { top: 0.5rem; }
 button { min-height: 44px; padding: 0 1.25rem; border: 0; border-radius: 4px; background: var(--enamel); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+button:disabled { opacity: 0.7; cursor: default; }
+button.quiet { background: none; color: var(--enamel); box-shadow: inset 0 0 0 2px var(--enamel); }
+button.link { padding: 0; background: none; color: var(--enamel); text-decoration: underline; }
 
 .top { display: flex; justify-content: space-between; align-items: center; max-width: 68rem; margin: auto; padding: 0.75rem 1rem; }
 .top h1 { font: 700 1.375rem/1.2 var(--narrow); }
-.status { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; font-weight: 600; }
+.account { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.account button { flex: none; padding: 0 0.75rem; }
+.account .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top h1 { flex: none; }
+.top { gap: 0.75rem; }
+
+.auth { max-width: 26rem; margin: 0 auto; padding: 1rem; }
+.auth form { display: grid; gap: 1rem; margin: 1rem 0 0.5rem; }
+.auth label { display: grid; gap: 0.25rem; font-weight: 600; }
+.auth input { min-height: 44px; padding: 0 0.75rem; border: 2px solid var(--ink-soft); border-radius: 4px; background: #fff; color: var(--ink); font: inherit; font-weight: 400; }
+.actions { display: flex; gap: 0.75rem; }
+.error { color: #8f1420; font-weight: 600; }
+
+.matches { display: flex; gap: 0.25rem; padding: 0 1rem; }
+.matches button { border-radius: 4px 4px 0 0; background: none; color: var(--enamel); }
+.matches button[aria-current] { background: var(--enamel); color: #fff; }
+
+.status { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1rem; background: #c3d2e8; font-size: 0.875rem; font-weight: 600; }
 .status::before { content: ''; width: 0.625rem; height: 0.625rem; border-radius: 50%; border: 2px solid var(--ink-soft); }
 .status.live::before { background: var(--wicket); border-color: var(--wicket); }
 
