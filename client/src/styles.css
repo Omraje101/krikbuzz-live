@@ -45,7 +45,9 @@ button.link { padding: 0; background: none; color: var(--enamel); text-decoratio
 .actions { display: flex; gap: 0.75rem; }
 .error { color: #8f1420; font-weight: 600; }
 
-.matches { display: flex; gap: 0.25rem; padding: 0 1rem; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0 1rem; }
+.matches { display: flex; gap: 0.25rem; }
+.age { font-weight: 600; }
 .matches button { border-radius: 4px 4px 0 0; background: none; color: var(--enamel); }
 .matches button[aria-current] { background: var(--enamel); color: #fff; }
 

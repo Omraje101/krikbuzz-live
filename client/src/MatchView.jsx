@@ -8,13 +8,18 @@ import Scorecard from './Scorecard.jsx';
 import Predict from './Predict.jsx';
 import Leaderboard from './Leaderboard.jsx';
 import Feed from './Feed.jsx';
-import { thisOver } from './match.js';
+import { thisOver, timeText } from './match.js';
 
 export default function MatchView({ matchId, session, onLogin, onLoggedOut }) {
   const {
-    status, match, balls, spoken, card, cardError, loadCard, board, boardError, loadBoard, messages, chatError, loadChat, addMessage, retryNow,
+    status, match, balls, spoken, saved, cardError, loadCard, board, boardError, loadBoard, messages, chatError, loadChat, addMessage, retryNow,
   } = useMatch(matchId);
   const label = statusText(status, match, balls);
+  const away = status === 'error' || (status === 'reconnecting' && !navigator.onLine);
+  // Said wherever a saved score is shown while we are not live, so nobody takes an old score for the current one.
+  const updated = saved && `Last updated ${timeText(saved.savedAt)}`;
+  const age = !saved ? null : away ? `Offline. ${updated}` : status !== 'live' || cardError ? `${updated}. Getting the latest score...` : null;
+  const card = <Scorecard saved={saved} age={age} error={cardError} retry={loadCard} />;
   const isAdmin = session?.user.role === 'admin'; // only decides what to show; the server checks every request
 
   const panels = match && (
@@ -33,7 +38,7 @@ export default function MatchView({ matchId, session, onLogin, onLoggedOut }) {
 
   return (
     <>
-      <p className={`status ${label === 'Live' ? 'live' : ''}`}>{label}</p>
+      <p className={`status ${label === 'Live' ? 'live' : ''}`}>{away && saved ? age : label}</p>
       {status === 'reconnecting' && (
         <div className="notice">
           <p>Reconnecting... The score may be behind. Missed balls will fill in.</p>
@@ -50,10 +55,10 @@ export default function MatchView({ matchId, session, onLogin, onLoggedOut }) {
         ? (
           <div className="columns">
             <div className="side"><Scoreboard balls={balls} teams={match.teams} />{panels}</div>
-            <div>{talk}<Scorecard card={card} error={cardError} retry={loadCard} /><Feed balls={balls} /></div>
+            <div>{talk}{card}<Feed balls={balls} /></div>
           </div>
         )
-        : <><Placeholder {...{ status, match, retryNow, isAdmin, session, onLoggedOut }} />{panels}{talk}</>}
+        : <><Placeholder {...{ status, match, retryNow, isAdmin, session, onLoggedOut }} saved={saved} />{status !== 'live' && saved && card}{panels}{talk}</>}
 
       {/* Always on the page, because screen readers only notice changes inside an existing region. */}
       <p className="sr-only" aria-live="polite">{spoken}</p>
@@ -70,7 +75,15 @@ function statusText(status, match, balls) {
   return 'Live';
 }
 
-function Placeholder({ status, match, retryNow, isAdmin, session, onLoggedOut }) {
+function Placeholder({ status, match, retryNow, isAdmin, session, onLoggedOut, saved }) {
+  if (saved && status !== 'live') {
+    return (
+      <div className="notice">
+        <p>{status === 'error' ? 'You are offline. This is the scorecard saved on this device. It catches up by itself.' : 'Loading the match...'}</p>
+        {status === 'error' && <button onClick={retryNow}>Try now</button>}
+      </div>
+    );
+  }
   if (status === 'error') {
     return (
       <div className="placeholder">

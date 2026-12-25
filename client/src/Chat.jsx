@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { post } from './api.js';
+import { timeText } from './match.js';
 
 const MAX_LENGTH = 300; // the server has the same limit and is the one that decides
 
-const time = (createdAt) => new Date(createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
 /** messages: oldest first, or null while loading. addMessage puts my own message in the list. */
 export default function Chat({ matchId, messages, error, retry, addMessage, session, onLogin, onLoggedOut }) {
@@ -65,7 +65,7 @@ export default function Chat({ matchId, messages, error, retry, addMessage, sess
         <ol className="messages" ref={list} onScroll={onScroll} tabIndex={0} aria-label="Messages, oldest first">
           {messages.map((m) => (
             <li key={m.id} className={m.userId === session?.user.id ? 'mine' : ''}>
-              <strong>{m.name}</strong> <time dateTime={m.createdAt}>{time(m.createdAt)}</time>
+              <strong>{m.name}</strong> <time dateTime={m.createdAt}>{timeText(m.createdAt)}</time>
               <p>{m.text}</p>
             </li>
           ))}

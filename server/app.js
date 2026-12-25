@@ -22,6 +22,7 @@ const FRIENDLY_SEED = 7;
 const DEMO_SEEDS = [2, 10, 16, 24, 29]; // five different matches, one per loop. Keep 2 first: see simulator.js
 
 export async function createServer({
+  dist = DIST, // tests pass a folder of their own
   store, intervalMs, seeds = DEMO_SEEDS, admin = null, trustProxy = false, scoreDelayMs = 800, remember,
   commentaryPauses = {}, // tests make them short
   moderate = null, // tests pass one with short waiting times
@@ -106,9 +107,13 @@ export async function createServer({
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 
   // The website is served from here too, so one live link covers the page, the API and /ws.
-  if (existsSync(DIST)) {
-    app.use(express.static(DIST));
-    app.use((req, res) => res.sendFile('index.html', { root: DIST }));
+  if (existsSync(dist)) {
+    // A file in /assets/ has a hash of its content in its name, so it never changes and may be kept for a year.
+    // An old name must give 404, not the page: a browser that asks for a script must never get HTML and keep it.
+    app.use('/assets', express.static(`${dist}/assets`, { immutable: true, maxAge: '1y', index: false }), (req, res) => res.status(404).end());
+    const noCache = (res) => res.set('Cache-Control', 'no-cache'); // "ask me first", so a new version is seen at once
+    app.use(express.static(dist, { setHeaders: noCache }));
+    app.use((req, res) => res.sendFile('index.html', { root: dist, headers: { 'Cache-Control': 'no-cache' } }));
   }
 
   app.use((err, req, res, next) => {

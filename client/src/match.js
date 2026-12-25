@@ -85,6 +85,14 @@ export function resultText({ status, runs, points }) {
   return `${plural(runs, 'run')}, ${plural(points, 'point')}`;
 }
 
+/** "3:45 PM", or "24 Dec, 3:45 PM" if it was not today. */
+export function timeText(at, now = new Date()) {
+  const date = new Date(at);
+  const time = date.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase();
+  if (date.toDateString() === now.toDateString()) return time;
+  return `${date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}, ${time}`;
+}
+
 /** Adds chat messages to the list. Each id appears once, oldest first, and only the newest 200 stay. */
 export function mergeMessages(old, incoming) {
   const byId = new Map([...(old ?? []), ...incoming].map((m) => [m.id, m]));

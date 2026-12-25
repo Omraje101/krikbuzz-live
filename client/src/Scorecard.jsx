@@ -5,8 +5,12 @@ function howOut({ out, bowler }) {
   return bowler ? `${out}, bowler ${bowler}` : out;
 }
 
-/** card: from GET /scorecard, then kept up to date ball by ball. null while loading. */
-export default function Scorecard({ card, error, retry }) {
+/**
+ * saved: { card, savedAt }, from GET /scorecard and then kept up to date ball by ball. null while loading.
+ * age: a sentence about how old the card is, or null while it is live.
+ */
+export default function Scorecard({ saved, age, error, retry }) {
+  const card = saved?.card;
   // The innings that is being played comes first, so nobody has to scroll for it.
   const played = card?.innings.filter((i) => i.batters.length > 0).reverse() ?? [];
   const toCome = card?.innings.filter((i) => i.batters.length === 0) ?? [];
@@ -14,7 +18,8 @@ export default function Scorecard({ card, error, retry }) {
   return (
     <section className="panel scorecard" aria-labelledby="card-title">
       <h2 id="card-title">Scorecard</h2>
-      {error && !card && <div className="error" role="alert"><p>{error}</p><button onClick={retry}>Try again</button></div>}
+      {error && <div className="error" role="alert"><p>{error}</p><button onClick={retry}>Try again</button></div>}
+      {card && age && <p className="age">{age}</p>}
       {!card && !error && <p>Loading the scorecard...</p>}
       {card?.result && <p><strong>{card.result}</strong></p>}
       {card && played.length === 0 && <p>No balls bowled yet. The scorecard fills in with the first ball.</p>}

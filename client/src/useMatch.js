@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { get } from './api.js';
 import { addToCard } from '../../server/scorecard.js';
 import { connectToMatch } from './connection.js';
+import { saveCard, savedCard } from './device.js';
 import { addBall, addCommentary, announcement, mergeMessages } from './match.js';
 
 /** Connects to a match and gives the page everything it needs to draw. */
@@ -10,7 +11,8 @@ export function useMatch(matchId) {
   const [match, setMatch] = useState(null);
   const [balls, setBalls] = useState([]);          // newest first
   const [spoken, setSpoken] = useState('');        // text for screen readers
-  const [card, setCard] = useState(null);          // the scorecard, or null while loading
+  // The scorecard as { card, savedAt }. Starts with the one saved on this device, if any.
+  const [saved, setSaved] = useState(() => savedCard(matchId));
   const [cardError, setCardError] = useState('');
   const [board, setBoard] = useState(null);        // leaderboard rows, or null while loading
   const [boardError, setBoardError] = useState('');
@@ -25,7 +27,7 @@ export function useMatch(matchId) {
   async function loadCard() {
     try {
       const { scorecard } = await get(`/api/matches/${matchId}/scorecard`);
-      setCard(liveBalls.current.filter((b) => b.seq > scorecard.seq).reduce(addToCard, scorecard));
+      setSaved({ card: liveBalls.current.filter((b) => b.seq > scorecard.seq).reduce(addToCard, scorecard), savedAt: Date.now() });
       setCardError('');
     } catch (err) {
       setCardError(err.message);
@@ -63,6 +65,8 @@ export function useMatch(matchId) {
     }
   }
 
+  useEffect(() => { if (saved) saveCard(matchId, saved); }, [matchId, saved]);
+
   useEffect(() => {
     const c = connectToMatch({
       base: window.location.origin,
@@ -80,7 +84,10 @@ export function useMatch(matchId) {
       onBall: (ball, { replayed }) => {
         setBalls((old) => addBall(old, ball));
         liveBalls.current = [...liveBalls.current.slice(-50), ball]; // 50 balls is two minutes, enough for any slow answer
-        setCard((old) => old && addToCard(old, ball));
+        setSaved((old) => {
+          const card = old && addToCard(old.card, ball);
+          return !old || card === old.card ? old : { card, savedAt: Date.now() };
+        });
         const text = announcement(ball);
         if (text && !replayed) setSpoken(text); // don't read out old balls after a reconnect
       },
@@ -97,7 +104,7 @@ export function useMatch(matchId) {
   }, [matchId]);
 
   return {
-    status, match, balls, spoken, card, cardError, loadCard, board, boardError, loadBoard, messages, chatError, loadChat, addMessage,
+    status, match, balls, spoken, saved, cardError, loadCard, board, boardError, loadBoard, messages, chatError, loadChat, addMessage,
     retryNow: () => connection.current.retryNow(),
   };
 }
