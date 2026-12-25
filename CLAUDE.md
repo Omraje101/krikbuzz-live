@@ -40,7 +40,7 @@ India AI Open Round 2, Full Stack Developer (Build level). Full brief: `docs/BRI
 - [x] Scoring engine, simulator, WebSocket hub, replay, MongoDB store, GET health/matches/balls
 - [x] React scoreboard and feed (mobile-first, in `client/`, built to `client/dist`)
 - [x] M1 signup/login, fan and admin roles, admin-only POST /simulate (starts the extra match "friendly")
-- [ ] Deploy to Render, then load test the live link and check the `trust proxy` hop count
+- [x] Deployed to Render: https://krikbuzz-live-b0zg.onrender.com (`trust proxy` is 3 there, found by testing)
 - [x] M4 predictions: unique on match + loop + innings + over + user; open until that over's first ball;
       10 for the right bucket, 3 for the one beside it; live leaderboard (`server/predictions.js`)
 - [ ] M5 chat: 5 messages per 10 s (429), AI moderation (422), fallback word list if the LLM is down

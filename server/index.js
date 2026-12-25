@@ -23,9 +23,10 @@ const app = await createServer({
   intervalMs: 2500, // the brief needs at least one ball every 3 s; this leaves some slack
   jwtSecret: JWT_SECRET || undefined,
   admin: ADMIN_EMAIL && ADMIN_PASSWORD ? { email: ADMIN_EMAIL, password: ADMIN_PASSWORD } : null,
-  // Render sets RENDER. Its proxy adds the caller's address at the END of X-Forwarded-For, so trust one
-  // step only: anything before that could be typed in by the caller. On a laptop there is no proxy.
-  trustProxy: RENDER ? 1 : false,
+  // Render sets RENDER. Requests there pass three proxies, and each adds an address to the END of
+  // X-Forwarded-For, so the caller is third from the end. Found by testing the live link: with 1 the login limit
+  // never worked. Too high would be worse, because callers could then type in a fake address.
+  trustProxy: RENDER ? 3 : false,
 });
 app.server.listen(PORT, () => console.log(`Krikbuzz Live on http://localhost:${PORT}`));
 

@@ -79,11 +79,7 @@ export function createAuth({ store, jwtSecret }) {
     for (const [k, f] of failures) if (f.until <= now) failures.delete(k);
     const key = `${req.ip} ${email}`;
     const failed = failures.get(key) ?? { count: 0, until: now + WINDOW_MS };
-    if (failed.count >= MAX_FAILURES) {
-      // The hop count tells us whether "trust proxy" fits the host. It is not personal data.
-      console.warn('login limit reached, X-Forwarded-For entries:', (req.get('x-forwarded-for') ?? '').split(',').length);
-      return res.status(429).json({ error: 'Too many failed logins. Try again in 15 minutes' });
-    }
+    if (failed.count >= MAX_FAILURES) return res.status(429).json({ error: 'Too many failed logins. Try again in 15 minutes' });
     failed.count++; // counted before the slow check, so many guesses at once can't slip past
     failures.set(key, failed);
 

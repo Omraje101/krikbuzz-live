@@ -99,10 +99,10 @@ run('50 signups and logins from one address all work', {}, async ({ post }) => {
   assert.ok(signups.every((r) => r[0] === 201) && logins.every((r) => r[0] === 200));
 });
 
-run('behind one proxy, a made-up X-Forwarded-For does not avoid the limit', { trustProxy: 1 }, async ({ post }) => {
+run('behind three proxies like Render, a made-up X-Forwarded-For does not avoid the limit', { trustProxy: 3 }, async ({ post }) => {
   const codes = [];
   for (let i = 0; i < 11; i++) {
-    const headers = { 'X-Forwarded-For': `10.0.0.${i}, 203.0.113.9` }; // the proxy adds the last one
+    const headers = { 'X-Forwarded-For': `198.51.100.${i}, 203.0.113.9, 172.70.0.${i}, 10.0.0.${i}` }; // made up, caller, two changing proxies
     codes.push((await post('/api/auth/login', { email: 'x@example.com', password: 'wrong-pass' }, { headers }))[0]);
   }
   assert.equal(codes.at(-1), 429);

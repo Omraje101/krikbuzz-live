@@ -36,4 +36,4 @@ npm run load-test -- <link>   # 50 fans for 30 seconds, every ball to everyone w
 | Deployment setup (`MONGODB_DB`, `scripts/check-db.js`) | Claude Code | To be filled in | Nothing |
 | Login and roles (`server/auth.js`, the "friendly" match, `tests/auth.test.js`, login pages) | Claude Code | To be filled in | "Not started" first showed the red live dot |
 | Predictions and leaderboard (`server/predictions.js`, `tests/predictions.test.js`, two panels) | Claude Code | To be filled in | Nothing found in testing |
-| Demo match rotation, two-server prediction check, load test fix | Claude Code | To be filled in | The first load test could count replayed balls as slow |
+| Demo match rotation, two-server prediction check, load test fix | Claude Code | To be filled in | The first load test could count replayed balls as slow. On Render the login limit never worked with `trust proxy` 1 |

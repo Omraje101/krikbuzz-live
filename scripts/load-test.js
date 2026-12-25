@@ -44,6 +44,7 @@ const ok = open === FANS && seqs.length > 0 && !missing.length && !errors && wor
 // Delays compare your clock with the server's, so a wrong laptop clock skews them.
 console.log({
   fans: open, connectMs, balls: seqs.length, missing, errors,
+  slowBalls: seqs.filter((s) => arrivals.get(s)?.some((x) => x.at - x.ts >= LIMIT_MS)),
   medianDelayMs: delays[Math.floor(delays.length / 2)], worstDelayMs: worst, result: ok ? 'PASS' : 'FAIL',
 });
 process.exit(ok ? 0 : 1);
