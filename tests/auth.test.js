@@ -6,6 +6,7 @@ import jwt from 'jsonwebtoken';
 import { WebSocket } from 'ws';
 import { createServer } from '../server/app.js';
 import { ensureAdmin, hashPassword, verifyPassword } from '../server/auth.js';
+import { Simulator } from '../server/simulator.js';
 import { memoryStore } from '../server/store/memory.js';
 
 const jwtSecret = 'test-secret-for-unit-tests-only-0123456789';
@@ -128,7 +129,7 @@ run('simulate: 401 without a valid token, 403 for a fan, 202 for the admin', {},
   assert.equal((await post('/api/matches/nope/simulate', {}, { token }))[0], 404);
 });
 
-run('friendly starts once, plays once and never touches demo', { intervalMs: 2 }, async ({ post, matches, store, base }) => {
+run('friendly plays to the end, can be started again, and never touches demo', { intervalMs: 2 }, async ({ post, matches, store, base }) => {
   const live = [];
   const ws = new WebSocket(`${base.replace('http', 'ws')}/ws?matchId=friendly&since=0`);
   ws.on('message', (m) => live.push(JSON.parse(m)));
@@ -148,7 +149,16 @@ run('friendly starts once, plays once and never touches demo', { intervalMs: 2 }
   assert.deepEqual(friendly.map((b) => b.seq), friendly.map((_, i) => i + 1));
   assert.deepEqual(live.map((b) => b.seq), friendly.map((b) => b.seq));
   assert.ok(live.every((b) => b.matchId === 'friendly'));
-  assert.equal((await start())[0], 409);
+
+  // Started again: a new loop, and seq carries on from the last ball.
+  assert.equal((await start())[0], 202);
+  assert.match((await start())[1].message, /already live/);
+  await sleep(200);
+  const again = await store.ballsSince('friendly', friendly.at(-1).seq);
+  assert.equal(again[0].seq, friendly.at(-1).seq + 1);
+  assert.equal(again[0].loop, 2);
+  assert.equal(again[0].index, 0);
+  assert.ok(again.every((b, i) => b.index === i)); // one timer, not two
 
   const demo = await store.ballsSince('demo', 0);
   assert.ok(demo.every((b, i) => b.matchId === 'demo' && b.seq === demo[0].seq + i));
@@ -169,6 +179,18 @@ test('a started friendly carries on after a restart, an unstarted one waits', as
   try {
     await sleep(300);
     assert.ok((await app.matches())[1].lastSeq > before);
+  } finally { await app.close(); }
+});
+
+test('a finished friendly stays finished after a restart', async () => {
+  const store = memoryStore();
+  const sim = new Simulator({ matchId: 'friendly', seed: 7, store, publish() {}, repeat: false });
+  for (let i = 0; i < sim.script.length; i++) await sim.tick();
+  const app = await start({ store });
+  try {
+    await sleep(100);
+    assert.equal((await app.matches())[1].status, 'finished');
+    assert.equal((await app.matches())[1].lastSeq, sim.script.length);
   } finally { await app.close(); }
 });
 

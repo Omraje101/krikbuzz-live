@@ -55,10 +55,8 @@ export async function createServer({
   app.post('/api/matches/:id/simulate', auth.requireAuth, auth.requireAdmin, (req, res) => {
     const match = matches.get(req.params.id);
     if (!match) return res.status(404).json({ error: 'Match not found' });
-    const { status } = match.simulator;
-    if (status === 'finished') return res.status(409).json({ error: 'This match has finished' });
-    if (status === 'live') return res.status(202).json({ status, message: 'This match is already live' });
-    match.simulator.run();
+    if (match.simulator.running) return res.status(202).json({ status: 'live', message: 'This match is already live' });
+    match.simulator.run(); // after a finished match this starts a new loop, and seq keeps rising
     res.status(202).json({ status: 'live', message: 'Match started' });
   });
 
@@ -81,7 +79,7 @@ export async function createServer({
   hub.attach(server);
   await simulator.start();
   await friendly.load();
-  if (friendly.last) friendly.run(); // it was started before this restart, so carry on
+  if (friendly.last && !friendly.last.result) friendly.run(); // it was in the middle of a match, so carry on
   return {
     server, simulator,
     async close() {

@@ -7,6 +7,7 @@ import Feed from './Feed.jsx';
 export default function MatchView({ matchId, session, onLoggedOut }) {
   const { status, match, balls, spoken, retryNow } = useMatch(matchId);
   const label = statusText(status, match, balls);
+  const isAdmin = session?.user.role === 'admin'; // only decides what to show; the server checks every request
 
   return (
     <>
@@ -17,9 +18,15 @@ export default function MatchView({ matchId, session, onLoggedOut }) {
           <button onClick={retryNow}>Try now</button>
         </div>
       )}
+      {label === 'Finished' && isAdmin && (
+        <div className="notice">
+          <p>This match has finished.</p>
+          <StartMatch label="Start again" matchId={matchId} token={session.token} onLoggedOut={onLoggedOut} />
+        </div>
+      )}
       {balls.length > 0
         ? <div className="columns"><Scoreboard balls={balls} teams={match.teams} /><Feed balls={balls} /></div>
-        : <Placeholder {...{ status, match, retryNow, session, onLoggedOut }} />}
+        : <Placeholder {...{ status, match, retryNow, isAdmin, session, onLoggedOut }} />}
 
       {/* Always on the page, because screen readers only notice changes inside an existing region. */}
       <p className="sr-only" aria-live="polite">{spoken}</p>
@@ -36,7 +43,7 @@ function statusText(status, match, balls) {
   return 'Live';
 }
 
-function Placeholder({ status, match, retryNow, session, onLoggedOut }) {
+function Placeholder({ status, match, retryNow, isAdmin, session, onLoggedOut }) {
   if (status === 'error') {
     return (
       <div className="placeholder">
@@ -51,9 +58,8 @@ function Placeholder({ status, match, retryNow, session, onLoggedOut }) {
       <div className="placeholder">
         <h2>No balls bowled yet</h2>
         <p>{match.status === 'upcoming' ? 'An admin starts this match. ' : ''}The score appears here with the first ball.</p>
-        {/* Hiding the button is only for tidiness. The server checks the role on every request. */}
-        {match.status === 'upcoming' && session?.user.role === 'admin' && (
-          <StartMatch matchId={match.id} token={session.token} onLoggedOut={onLoggedOut} />
+        {match.status === 'upcoming' && isAdmin && (
+          <StartMatch label="Start match" matchId={match.id} token={session.token} onLoggedOut={onLoggedOut} />
         )}
       </div>
     );
@@ -61,24 +67,24 @@ function Placeholder({ status, match, retryNow, session, onLoggedOut }) {
   return <div className="placeholder"><h2>Loading the match...</h2></div>;
 }
 
-function StartMatch({ matchId, token, onLoggedOut }) {
-  const [text, setText] = useState('Start match');
+function StartMatch({ label, matchId, token, onLoggedOut }) {
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   async function start() {
     setError('');
-    setText('Starting...');
+    setBusy(true); // stays busy until the first ball arrives and this button goes away
     try {
-      await post(`/api/matches/${matchId}/simulate`, {}, token); // the first ball then arrives over /ws
+      await post(`/api/matches/${matchId}/simulate`, {}, token);
     } catch (err) {
       if (err.status === 401) return onLoggedOut(); // the login has expired
       setError(err.message);
-      setText('Start match');
+      setBusy(false);
     }
   }
   return (
     <>
-      <button onClick={start} disabled={text !== 'Start match'}>{text}</button>
+      <button onClick={start} disabled={busy}>{busy ? 'Starting...' : label}</button>
       {error && <p className="error" role="alert">{error}</p>}
     </>
   );

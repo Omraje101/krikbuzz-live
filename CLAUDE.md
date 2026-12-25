@@ -35,7 +35,7 @@ India AI Open Round 2, Full Stack Developer (Build level). Full brief: `docs/BRI
 ## Status
 - [x] Scoring engine, simulator, WebSocket hub, replay, MongoDB store, GET health/matches/balls
 - [x] React scoreboard and feed (mobile-first, in `client/`, built to `client/dist`)
-- [x] M1 signup/login, fan and admin roles, admin-only POST /simulate (starts the one-off match "friendly")
+- [x] M1 signup/login, fan and admin roles, admin-only POST /simulate (starts the extra match "friendly")
 - [ ] Deploy to Render, then load test the live link and check the `trust proxy` hop count
 - [ ] M4 predictions: unique on match + loop + innings + over + user; open until that over's first ball;
       10 for the right bucket, 3 for the one beside it; live leaderboard
