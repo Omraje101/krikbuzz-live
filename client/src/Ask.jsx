@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { post } from './api.js';
-import { listen, SpeechRecognition } from './speech.js';
+import { isInstalledApp, listen, SpeechRecognition } from './speech.js';
 
 // The same list as EXAMPLES in server/ask.js.
 const EXAMPLES = ['What is the score?', 'Who is the top scorer?', 'Who is the best bowler?', 'How did the last wicket fall?'];
@@ -12,27 +12,34 @@ export default function Ask({ matchId, session }) {
   const [asking, setAsking] = useState(false);
   const [asked, setAsked] = useState(null); // { question, answer } or { question, error }
   const [listening, setListening] = useState(false);
-  const [micProblem, setMicProblem] = useState('');
-  const stop = useRef(null);
+  const [micNote, setMicNote] = useState({}); // { text } after words were heard, { problem } if not
+  const [hasMic, setHasMic] = useState(SpeechRecognition !== null);
+  const speech = useRef(null);
   const input = useRef(null);
   const length = text.trim().length;
 
-  useEffect(() => () => stop.current?.(), []); // leaving the match turns the microphone off
+  useEffect(() => () => speech.current?.cancel(), []); // leaving the match turns the microphone off
 
   function speak() {
-    if (listening) return stop.current();
-    setMicProblem('');
+    if (listening) return speech.current.stop();
+    setMicNote({});
     setListening(true);
-    stop.current = listen({
+    speech.current = listen({
       lang: navigator.language.startsWith('hi') ? 'hi-IN' : 'en-IN',
-      onText: (heard) => { setText(heard); input.current.focus(); }, // only into the box: the fan checks it and taps Ask
-      onEnd: (problem) => { setListening(false); setMicProblem(problem); },
+      installed: isInstalledApp(),
+      onEnd: (result) => {
+        setListening(false);
+        setMicNote(result);
+        if (result.never) setHasMic(false);
+        if (result.text) { setText(result.text); input.current.focus(); } // only into the box: the fan checks it and taps Ask
+      },
     });
   }
 
   async function ask(question) {
     if (asking || !question || question.length > MAX_LENGTH) return;
     setAsking(true);
+    setMicNote({});
     setAsked(null);
     try {
       const { answer } = await post(`/api/matches/${matchId}/ask`, { question }, session?.token);
@@ -51,7 +58,7 @@ export default function Ask({ matchId, session }) {
         <div className="compose">
           <input id="ask-text" ref={input} value={text} autoComplete="off" enterKeyHint="send" aria-invalid={length > MAX_LENGTH}
             onChange={(e) => setText(e.target.value)} />
-          {SpeechRecognition && (
+          {hasMic && (
             <button type="button" className="quiet mic" aria-pressed={listening} aria-label="Speak your question" onClick={speak}>
               <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                 <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
@@ -62,7 +69,11 @@ export default function Ask({ matchId, session }) {
           <button aria-disabled={asking || length === 0 || length > MAX_LENGTH}>Ask</button>
         </div>
         {SpeechRecognition && (
-          <p role="status">{listening ? 'Listening. Say your question, then check it here before you ask.' : <span className="error">{micProblem}</span>}</p>
+          <p role="status">
+            {listening && 'Listening. Say your question.'}
+            {micNote.text && 'Tap Ask to send, or edit first'}
+            {micNote.problem && <span className="error">{micNote.problem}</span>}
+          </p>
         )}
         {length > MAX_LENGTH && <p className="error">Please keep it under {MAX_LENGTH} characters</p>}
       </form>

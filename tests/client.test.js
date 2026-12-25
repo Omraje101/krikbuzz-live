@@ -12,7 +12,7 @@ import { playMatch } from '../server/engine.js';
 import { memoryStore } from '../server/store/memory.js';
 import { scorecardOf } from '../server/scorecard.js';
 import { TEAMS } from '../server/teams.js';
-import { listen as listenToSpeech, SpeechRecognition } from '../client/src/speech.js';
+import { listen as listenToSpeech, NOT_HEARD, SpeechRecognition, USE_BROWSER } from '../client/src/speech.js';
 import { connectToMatch, retryDelay } from '../client/src/connection.js';
 import { addBall, addCommentary, announcement, ballFromCard, breakText, describe, lockText, mergeMessages, nextOver, resultText, situation, thisOver } from '../client/src/match.js';
 
@@ -190,25 +190,67 @@ test('a scoreboard drawn from the saved scorecard says the same as one drawn fro
   }
 });
 
-test('voice: the text goes to the page, every problem has a message, and stopping is not a problem', () => {
+// ---------- voice, with a fake recogniser ----------
+let mic;
+class FakeRecognition {
+  constructor() { mic = this; this.calls = []; }
+  start() { this.calls.push('start'); }
+  stop() { this.calls.push('stop'); this.onend(); }
+  abort() { this.calls.push('abort'); this.onerror({ error: 'aborted' }); this.onend(); }
+}
+function speak(options) {
+  const ends = [];
+  return { ends, ...listenToSpeech({ Recognition: FakeRecognition, lang: 'en-IN', onEnd: (result) => ends.push(result), ...options }) };
+}
+const say = (transcript) => mic.onresult({ results: [[{ transcript }]] });
+
+test('voice: words that were heard go to the page, in a browser and in the installed app', () => {
   assert.equal(SpeechRecognition, null); // Node has none, like some browsers: then there is no button
-  let current;
-  class Recognition { constructor() { current = this; } start() { this.started = true; } abort() { this.onerror({ error: 'aborted' }); this.onend(); } }
-  const start = () => { const log = []; const stop = listenToSpeech({ Recognition, lang: 'en-IN', onText: (t) => log.push(['text', t]), onEnd: (p) => log.push(['end', p]) }); return { log, stop }; };
-
-  const good = start();
-  assert.ok(current.started && current.lang === 'en-IN');
-  current.onresult({ results: [[{ transcript: ' who is the top scorer ' }]] });
-  current.onend();
-  assert.deepEqual(good.log, [['text', 'who is the top scorer'], ['end', '']]);
-
-  for (const [error, message] of [['not-allowed', /blocked/], ['no-speech', /Nothing was heard/], ['network', /internet/], ['something-new', /did not work/]]) {
-    const { log } = start();
-    current.onerror({ error });
-    current.onend();
-    assert.match(log[0][1], message);
+  for (const installed of [false, true]) {
+    const { ends } = speak({ installed });
+    assert.equal(mic.lang, 'en-IN');
+    say(' who is the top scorer ');
+    mic.onend();
+    mic.onend(); // a second "end" changes nothing
+    assert.deepEqual(ends, [{ text: 'who is the top scorer' }]);
   }
-  const stopped = start();
+});
+
+test('voice in a browser: it never ends silently', () => {
+  for (const [error, message] of [[null, NOT_HEARD], ['no-speech', NOT_HEARD], ['not-allowed', /blocked/], ['network', /internet/], ['something-new', /did not work/]]) {
+    const { ends } = speak();
+    if (error) mic.onerror({ error });
+    mic.onend();
+    assert.equal(ends.length, 1);
+    if (message === NOT_HEARD) assert.equal(ends[0].problem, NOT_HEARD); else assert.match(ends[0].problem, message);
+    assert.equal(ends[0].never, false);
+  }
+  const empty = speak();
+  say('  ');
+  mic.onend();
+  assert.equal(empty.ends[0].problem, NOT_HEARD);
+  const stopped = speak(); // the fan taps the button again before saying anything
   stopped.stop();
-  assert.deepEqual(stopped.log, [['end', '']]);
+  assert.equal(stopped.ends[0].problem, NOT_HEARD);
+});
+
+test('voice in the installed app: every failure points to the browser, and the button goes away only if it can never work', () => {
+  for (const [error, never] of [[null, false], ['no-speech', false], ['not-allowed', false], ['network', false], ['service-not-allowed', true]]) {
+    const { ends } = speak({ installed: true });
+    if (error) mic.onerror({ error });
+    mic.onend();
+    assert.deepEqual(ends, [{ problem: USE_BROWSER, never }]);
+  }
+});
+
+test('voice: a phone that never answers, or refuses to start, is reported too; leaving the page is quiet', async () => {
+  const silent = speak({ installed: true, maxMs: 20 });
+  mic.abort = () => {}; // not even an "end" after stopping it
+  const left = speak({ maxMs: 20 });
+  left.cancel();
+  await sleep(60);
+  assert.deepEqual(silent.ends, [{ problem: USE_BROWSER, never: false }]);
+  assert.deepEqual(left.ends, []);
+  class Broken extends FakeRecognition { start() { throw new Error('no'); } }
+  assert.match(speak({ Recognition: Broken }).ends[0].problem, /did not work/);
 });
