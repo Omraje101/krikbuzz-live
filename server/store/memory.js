@@ -4,6 +4,7 @@ export function memoryStore() {
   const users = [];
   const predictions = [];
   const messages = [];
+  const aiCalls = [];
   const sameOver = (a, b) => a.matchId === b.matchId && a.loop === b.loop && a.innings === b.innings && a.over === b.over;
   return {
     async insertBall(ball) {
@@ -61,6 +62,14 @@ export function memoryStore() {
     },
     async saveMessage(message) { messages.push(structuredClone(message)); },
     async lastMessages(matchId, limit) { return messages.filter((m) => m.matchId === matchId).slice(-limit); },
+    async countAiCall(day, model, call) { aiCalls.push({ day, model, call }); },
+    async aiUsage(day) {
+      const models = [...new Set(aiCalls.filter((c) => c.day === day).map((c) => c.model))];
+      return models.map((model) => {
+        const calls = aiCalls.filter((c) => c.day === day && c.model === model).map((c) => c.call);
+        return { model, used: calls.length, recent: calls.slice(-15) };
+      });
+    },
     async close() {},
   };
 }

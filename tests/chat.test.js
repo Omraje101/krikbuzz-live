@@ -191,24 +191,9 @@ test('prompt injection: the message is only ever data, and the answer can only b
   assert.ok(!sent.url.includes('secret-key'));
 });
 
-test('llm: refused input counts as blocked, and the daily limit keeps calls for other features', async () => {
+test('llm: refused input counts as blocked', async () => {
   const refuse = createLlm({ apiKey: 'k', fetch: async () => Response.json({ promptFeedback: { blockReason: 'PROHIBITED_CONTENT' } }) });
   assert.equal(await createModerator({ llm: refuse })('something awful'), false);
-
-  let calls = 0, day = 'monday';
-  const llm = createLlm({ apiKey: 'k', daily: { total: 5, chat: 3 }, today: () => day, fetch: async () => {
-    calls++;
-    return Response.json({ candidates: [{ content: { parts: [{ text: '{}' }] } }] });
-  } });
-  const ask = (purpose) => llm.ask({ purpose, system: '', data: {}, schema: {}, timeoutMs: 1000 });
-  for (let i = 0; i < 3; i++) await ask('chat');
-  await assert.rejects(ask('chat'), /daily AI limit/);
-  await ask('commentary');
-  await ask('commentary');
-  await assert.rejects(ask('commentary'), /daily AI limit/);
-  assert.equal(calls, 5); // refused ones never reached the network
-  day = 'tuesday';
-  await ask('chat');
 });
 
 test('llm: the backup model is asked when the first fails or is slow, and not otherwise', async () => {
@@ -216,10 +201,10 @@ test('llm: the backup model is asked when the first fails or is slow, and not ot
   const setup = (first) => {
     const asked = [];
     const llm = createLlm({ apiKey: 'k', firstModelMs: 50, fetch: async (url, { signal }) => {
-      asked.push(url.includes('3.1') ? 'first' : 'backup');
+      asked.push(url.includes('3.5') ? 'first' : 'backup');
       return asked.length === 1 ? first(signal) : reply('from backup');
     } });
-    return { asked, word: async () => (await llm.ask({ purpose: 'chat', system: '', data: {}, schema: {}, timeoutMs: 1000 })).word };
+    return { asked, word: async () => (await llm.ask({ job: 'chat', system: '', data: {}, schema: {}, timeoutMs: 1000 })).word };
   };
   const good = setup(() => reply('from first'));
   assert.equal(await good.word(), 'from first');

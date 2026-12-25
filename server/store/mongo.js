@@ -22,6 +22,7 @@ export async function mongoStore(uri, dbName, step = (name, work) => work()) {
   const users = client.db(dbName).collection('users');
   const predictions = client.db(dbName).collection('predictions');
   const messages = client.db(dbName).collection('messages');
+  const aiUsage = client.db(dbName).collection('ai_usage'); // one small document per model per day
   await step('MongoDB indexes', createIndexes);
 
   async function createIndexes() {
@@ -97,6 +98,14 @@ export async function mongoStore(uri, dbName, step = (name, work) => work()) {
       const newest = await messages.find({ matchId }, { projection: { _id: 0 } }).sort({ createdAt: -1 }).limit(limit).toArray();
       return newest.reverse();
     },
+
+    // $inc and $push are done by the database itself, so two servers running during a deploy both count.
+    countAiCall: (day, model, call) => aiUsage.updateOne(
+      { _id: `${day} ${model}` },
+      { $set: { day, model }, $inc: { used: 1 }, $push: { recent: { $each: [call], $slice: -15 } } },
+      { upsert: true },
+    ),
+    aiUsage: (day) => aiUsage.find({ day }, { projection: { _id: 0 } }).toArray(),
     close: () => Promise.all([client.close(), ballClient.close()]),
   };
 }

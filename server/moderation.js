@@ -84,7 +84,7 @@ export function createModerator({ llm, timeoutMs = TIMEOUT_MS }) {
 
     let allowed;
     try {
-      const { decision } = await llm.ask({ purpose: 'chat', system: SYSTEM, data: { message: text }, schema: SCHEMA, timeoutMs });
+      const { decision } = await llm.ask({ job: 'chat', system: SYSTEM, data: { message: text }, schema: SCHEMA, timeoutMs });
       if (decision !== 'allow' && decision !== 'block') throw new Error('AI gave an unknown decision');
       allowed = decision === 'allow';
     } catch (err) {

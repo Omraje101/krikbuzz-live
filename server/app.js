@@ -111,6 +111,7 @@ export async function createServer({
   server.once('listening', () => {
     simulator.run();
     if (friendly.last && !friendly.last.result) friendly.run(); // it was in the middle of a match, so carry on
+    llm?.loadUsage?.().catch((err) => console.error('loading the AI call count failed:', err.message));
     for (const [id, match] of matches) {
       hub.load(id, match.simulator.last?.seq ?? 0)
         .catch((err) => console.error('loading old balls failed, replays come from the database:', err.message));

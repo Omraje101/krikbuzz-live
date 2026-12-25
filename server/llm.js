@@ -1,31 +1,77 @@
 // The only file that talks to an AI. Plain fetch, no SDK. Free tier only: billing is never enabled.
 // Callers must be ready for ask() to throw, because a timeout or a used-up quota is normal.
 
-// Free-tier speed changes a lot, from 0.5 to over 4 seconds. 3.1 was usually faster when we measured, so it goes first.
-const MODELS = ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite'];
-const FIRST_MODEL_MS = 1500; // the first model gets this long, the backup gets the rest of the time
+const M35 = 'gemini-3.5-flash-lite', M31 = 'gemini-3.1-flash-lite';
 const url = (model) => `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+const FIRST_MODEL_MS = 1500; // the first model gets this long, the backup gets the rest of the time
+const MINUTE = 60_000;
 
-// Google shows the real free limits only in AI Studio, so these are our own careful ones.
-// Chat may use part of the day's calls. The rest is kept for commentary and "Ask the match".
-const DAILY = { total: 450, chat: 250 };
+// Google's free limits are 15 calls a minute and 500 a day, separately for each model. We stay below them.
+// A job may only start a call while the model has been used less than this, by all jobs together.
+// So commentary has to stop first, then chat, and the last 4 calls a minute and 100 a day are always left for Ask.
+const JOBS = {
+  ask:        { models: [M35, M31], minute: 13, day: 450 },
+  chat:       { models: [M35, M31], minute: 9, day: 350 },
+  commentary: { models: [M31], minute: 6, day: 300, ownMinute: 4 }, // and never more than 4 a minute by itself
+};
 
-// Google starts a new day at midnight Pacific time, so we count by that date too.
-const pacificDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+// Google starts a new day at midnight Pacific time.
+const pacific = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' });
 
-export function createLlm({ apiKey, fetch = globalThis.fetch, daily = DAILY, today = pacificDay, firstModelMs = FIRST_MODEL_MS }) {
-  let day = '', used = {}; // in memory: after a restart Google's own limit still protects us
+/** Counts the calls of each model. In memory, so checking costs nothing, and copied to the store for the next start. */
+export function createLimits({ store, now = Date.now }) {
+  const usage = new Map([M35, M31].map((model) => [model, { day: '', used: 0, recent: [], pausedUntil: 0, pausedDay: '' }]));
+  const today = () => pacific.format(now());
 
-  function countCall(purpose) {
-    if (day !== today()) { day = today(); used = { total: 0 }; }
-    if (used.total >= daily.total || (used[purpose] ?? 0) >= (daily[purpose] ?? Infinity)) throw new Error('daily AI limit reached');
-    used.total++;
-    used[purpose] = (used[purpose] ?? 0) + 1;
+  function current(model) {
+    const u = usage.get(model);
+    if (u.day !== today()) { u.day = today(); u.used = 0; }
+    // The last 60 seconds, not the clock's minute: 13 calls at 10:59:59 and 13 more at 11:00:00 would be too many.
+    u.recent = u.recent.filter((call) => call.at > now() - MINUTE);
+    return u;
   }
 
+  /** Counts one call and returns true, or returns false if this job may not call this model now. */
+  function take(model, job) {
+    const u = current(model);
+    const { minute, day, ownMinute = Infinity } = JOBS[job];
+    if (now() < u.pausedUntil || u.pausedDay === u.day) return false;
+    if (u.used >= day || u.recent.length >= minute) return false;
+    if (u.recent.filter((call) => call.job === job).length >= ownMinute) return false;
+    const call = { at: now(), job };
+    u.used++;
+    u.recent.push(call);
+    // Not awaited: an answer must not wait for the counting.
+    store?.countAiCall(u.day, model, call).catch((err) => console.error('saving the AI call count failed:', err.message));
+    return true;
+  }
+
+  /** After HTTP 429: Google says we are over a limit, whatever our own count says. */
+  function pause(model, dayIsUsedUp) {
+    const u = current(model);
+    if (dayIsUsedUp) u.pausedDay = u.day;
+    else u.pausedUntil = now() + MINUTE;
+  }
+
+  /** Adds the calls counted before a restart. */
+  async function load() {
+    for (const saved of await store.aiUsage(today())) {
+      const u = current(saved.model);
+      // Calls made since this start may already be in the saved number. Counting a few twice is safe, missing them is not.
+      u.used += saved.used;
+      u.recent.push(...saved.recent);
+    }
+  }
+
+  return { take, pause, load, used: () => Object.fromEntries([...usage.keys()].map((model) => [model, current(model).used])) };
+}
+
+export function createLlm({ apiKey, store = null, fetch = globalThis.fetch, now = Date.now, firstModelMs = FIRST_MODEL_MS }) {
+  const limits = createLimits({ store, now });
+
   /** One call to one model. Returns the JSON answer, or throws. Error messages never contain the data. */
-  async function callModel(model, signal, { purpose, system, data, schema, maxTokens = 100 }) {
-    countCall(purpose);
+  async function callModel(model, signal, { job, system, data, schema, maxTokens = 100 }) {
+    if (!limits.take(model, job)) throw new Error('AI limit reached');
     let res, body;
     try {
       res = await fetch(url(model), {
@@ -45,7 +91,8 @@ export function createLlm({ apiKey, fetch = globalThis.fetch, daily = DAILY, tod
     } catch (err) {
       throw new Error(err.name === 'TimeoutError' ? 'AI timed out' : 'AI not reachable');
     }
-    if (!res.ok) throw new Error(`AI answered HTTP ${res.status}`); // 429 means Google's quota is used up
+    if (res.status === 429) limits.pause(model, /PerDay/i.test(JSON.stringify(body))); // Google names the limit in the answer
+    if (!res.ok) throw new Error(`AI answered HTTP ${res.status}`);
     const answer = body.candidates?.[0];
     // Google refuses the very worst input by itself. The caller may want to know that.
     if (body.promptFeedback?.blockReason || ['SAFETY', 'PROHIBITED_CONTENT'].includes(answer?.finishReason)) {
@@ -59,20 +106,21 @@ export function createLlm({ apiKey, fetch = globalThis.fetch, daily = DAILY, tod
   }
 
   /**
-   * system: our rules. data: anything from users, sent as JSON so it stays apart from the rules.
+   * job: ask, chat or commentary; decides the models and the limits. system: our rules. data: anything from users, sent as JSON so it stays apart from the rules.
    * schema: the JSON shape of the answer. Returns that JSON, or throws.
    * If the first model fails or is slow, the backup is asked.
    * timeoutMs is the limit for both together.
    */
   async function ask({ timeoutMs, ...request }) {
     const allTime = AbortSignal.timeout(timeoutMs);
+    const [first, backup] = JOBS[request.job].models;
     try {
-      return await callModel(MODELS[0], AbortSignal.any([allTime, AbortSignal.timeout(firstModelMs)]), request);
+      return await callModel(first, AbortSignal.any([allTime, AbortSignal.timeout(firstModelMs)]), request);
     } catch (err) {
-      if (err.refused || allTime.aborted) throw err; // refused is an answer, and with no time left there is no point
-      return callModel(MODELS[1], allTime, request);
+      if (!backup || err.refused || allTime.aborted) throw err; // refused is an answer, and with no time left there is no point
+      return callModel(backup, allTime, request);
     }
   }
 
-  return { ask };
+  return { ask, loadUsage: limits.load, used: limits.used };
 }
