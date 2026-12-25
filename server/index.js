@@ -19,7 +19,7 @@ if (MONGODB_URI && !MONGODB_DB) {
 if (!MONGODB_URI) console.warn('No MONGODB_URI: using memory, data is lost on restart');
 if (!JWT_SECRET) console.warn('No JWT_SECRET: using a random one, everyone is logged out on restart');
 if (!ADMIN_EMAIL || !ADMIN_PASSWORD) console.warn('No ADMIN_EMAIL and ADMIN_PASSWORD: no admin is created');
-if (!GEMINI_API_KEY) console.warn('No GEMINI_API_KEY: chat is moderated by the word list only');
+if (!GEMINI_API_KEY) console.warn('No GEMINI_API_KEY: chat uses the word list, Ask uses keywords, no new commentary or summaries');
 
 const startup = createStartup();
 const store = MONGODB_URI ? await mongoStore(MONGODB_URI, MONGODB_DB, startup.step) : memoryStore();

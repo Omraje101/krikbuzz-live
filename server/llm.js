@@ -107,7 +107,7 @@ export function createLlm({ apiKey, store = null, fetch = globalThis.fetch, now 
   }
 
   /**
-   * job: ask, chat or commentary; decides the models and the limits. system: our rules.
+   * job: ask, chat, commentary or summary; decides the models and the limits. system: our rules.
    * data: anything from users, sent as JSON so it stays apart from the rules.
    * schema: the JSON shape of the answer. isValid(answer): a last check in code.
    * If the first model fails, or has not answered after 1.5 seconds, the second is asked too. The first valid answer wins.
