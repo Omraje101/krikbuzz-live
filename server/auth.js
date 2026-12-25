@@ -97,7 +97,8 @@ export function createAuth({ store, jwtSecret }) {
     res.json(session(user));
   });
 
-  async function requireAuth(req, res, next) {
+  /** Puts the fan in req.user if there is a valid login. Without one the request simply goes on. */
+  async function findUser(req, res, next) {
     const [scheme, token] = (req.get('authorization') ?? '').split(' ');
     let id;
     try {
@@ -105,10 +106,14 @@ export function createAuth({ store, jwtSecret }) {
     } catch { /* bad or expired token: id stays empty */ }
     // The role comes from the database, so a role change works at once, not when the token expires.
     const user = id ? await store.userById(id) : null;
-    if (!user) return res.status(401).json({ error: 'Please log in' });
-    req.user = publicUser(user);
+    if (user) req.user = publicUser(user);
     next();
   }
+
+  const requireAuth = [findUser, (req, res, next) => {
+    if (!req.user) return res.status(401).json({ error: 'Please log in' });
+    next();
+  }];
 
   // Use after requireAuth.
   function requireAdmin(req, res, next) {
@@ -116,5 +121,5 @@ export function createAuth({ store, jwtSecret }) {
     next();
   }
 
-  return { router, requireAuth, requireAdmin };
+  return { router, findUser, requireAuth, requireAdmin };
 }

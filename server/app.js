@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
+import { createAsk } from './ask.js';
 import { createAuth, ensureAdmin } from './auth.js';
 import { createChat } from './chat.js';
 import { createCommentary } from './commentary.js';
@@ -35,6 +36,7 @@ export async function createServer({
   const hub = new Hub({ store, hasMatch: (id) => matches.has(id), remember });
   const predictions = createPredictions({ store, matches, hub, requireAuth: auth.requireAuth });
   const chat = createChat({ store, matches, hub, requireAuth: auth.requireAuth, moderate: moderate ?? createModerator({ llm }) });
+  const ask = createAsk({ store, llm, hub, matches, findUser: auth.findUser });
   const commentary = createCommentary({ store, llm, hub, matches, seeds: [...seeds, FRIENDLY_SEED], ...commentaryPauses });
   const publish = (ball) => {
     hub.publish(ball);
@@ -84,7 +86,7 @@ export async function createServer({
     res.json({ balls: await store.ballsSince(req.params.id, since) });
   });
 
-  app.use('/api/matches', predictions.router, chat.router);
+  app.use('/api/matches', predictions.router, chat.router, ask.router);
 
   app.post('/api/matches/:id/simulate', auth.requireAuth, auth.requireAdmin, (req, res) => {
     const match = matches.get(req.params.id);
