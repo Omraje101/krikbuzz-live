@@ -10,6 +10,7 @@ npm run build     # builds the page into client/dist
 npm start         # http://localhost:4000
 ```
 
+Copy `.env.example` to `.env` to use MongoDB. Use a different `MONGODB_DB` on a laptop and on the live server.
 Without `MONGODB_URI` the server keeps balls in memory and loses them on restart.
 Run `npm run build` before `npm start`: the server checks for `client/dist` once, when it starts.
 
@@ -20,6 +21,7 @@ While working on the page, use two terminals: `npm run dev` (server) and `npm ru
 
 ```
 npm test
+npm run check-db              # can we reach MongoDB, and does it refuse duplicate balls?
 npm run load-test -- <link>   # 50 fans for 30 seconds
 ```
 

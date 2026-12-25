@@ -1,6 +1,6 @@
 import { MongoClient } from 'mongodb';
 
-export async function mongoStore(uri, dbName = 'krikbuzz') {
+export async function mongoStore(uri, dbName) {
   const client = new MongoClient(uri, { serverSelectionTimeoutMS: 8000 });
   await client.connect();
   const balls = client.db(dbName).collection('balls');
