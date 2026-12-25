@@ -56,7 +56,7 @@ test('wrong numbers, wrong names, false fours, sixes and wickets, and invented d
     [ball(), 'Sathe takes 2 runs off Perumal.', /number/], [ball(), 'Sathe takes two off Perumal.', /number/],
     [ball(), 'Sathe takes a single and it is 30/1.', /number/], [ball(), 'Sathe takes a single at 3.3.', /label/],
     [ball(), 'Sathe moves on to 29 against Perumal.', /number/], [ball(), 'No run for Sathe.', /number/], [ball(), 'Perumal keeps Sathe quiet.', /number/],
-    [ball(), 'Perumal bowls to Sathe.', /what happened/], [four, 'Sathe takes on Perumal.', /leaves out/],
+    [ball(), 'Perumal bowls to Sathe.', /what happened/], [four, 'Sathe takes on Perumal.', /leaves out/], [ball(), 'Perumal ends the over with a single to Sathe.', /end of the over/],
     [ball(), 'Kale takes a single off Perumal.', /name/], [ball(), 'Kohli takes a single off Perumal.', /name/],
     [ball(), 'Sathe takes a single in Mumbai.', /name/],
     [ball(), 'Sathe hits a six off Perumal!', /number|six/], [ball(), 'That is the maximum for Sathe!', /six/],

@@ -48,6 +48,7 @@ India AI Open Round 2, Full Stack Developer (Build level). Full brief: `docs/BRI
   Chat and Ask: `gemini-3.5-flash-lite`, and after 1.5 s also `gemini-3.1-flash-lite`; the first valid answer wins. Commentary: 3.1 only.
   Google's queue is the slow part (0.4 to 18 s for the same request), not our prompt or connection.
 - Tests on a laptop use the same Google quota as the live server, but count it in their own database.
+- `keepAliveTimeout` is 120 s because Render's proxy reuses connections. With Node's 5 s about 1 in 200 connections got HTTP 520.
 - Chat order: login, length, rate limit, word list, AI (5 s at most), save, send. If the AI fails, the word list decides.
   If the AI is too slow the message is shown, and a late "block" removes it everywhere (type "chat-removed").
 - Commentary: 2 overs per call, about 130 calls once for all 6 matches. Every line is checked against its ball in code; a bad line

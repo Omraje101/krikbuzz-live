@@ -69,6 +69,9 @@ export function lineProblem(ball, line) {
   } else if (WICKET_WORDS.test(rest)) return 'false wicket';
   if (Object.entries(EXTRA).some(([type, word]) => word.test(rest) !== (type === ball.extraType))) return 'wrong extras';
 
+  if (/\b(ends?|ending|finish\w*|closes?|closing|wraps?)\b/i.test(rest) && !ball.overEnd) return 'false end of the over';
+  if (/\btrade[sd]?\b/i.test(rest)) return 'odd wording'; // a batter and a bowler do not trade runs
+
   // It must also say what happened. "Perumal bowls to Sathe." is true but useless.
   if (bat >= 4 && !/\b(four|six|maximum|boundary|4|6)\b/i.test(rest)) return 'leaves out the four or six';
   if (!ball.wicket && !ball.extraType && numbers.length === 0 && bat < 4) return 'does not say what happened';
@@ -115,8 +118,8 @@ Rules for every line:
 - Sound like a person, not a form. Usually use only the surname. Vary who comes first and how the sentence is built:
   no two lines in a row may have the same pattern. Mention the score in about one line out of three, not in all.
   Calm for a dot ball, excited for a four, six or wicket.
-- The style, with invented names: "Rao keeps Shah quiet." "Shah and Rao trade a single, 40/2 now." "SIX, and Shah has taken on Rao!"
-  "Nothing doing for Shah there." "Rao strikes, and Shah is caught!" "Too wide from Rao, and that is a free run, a wide."
+- The style, with invented names: "Rao keeps Shah quiet." "Shah takes a single off Rao, 40/2 now." "SIX, and Shah has taken on Rao!"
+  "Nothing doing for Shah there." "Rao strikes, and Shah is caught!" "Rao sends down a wide."
 Return the lines in the same order, each with the "id" of its ball.`;
 const SCHEMA = {
   type: 'array',
