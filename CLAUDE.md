@@ -36,6 +36,12 @@ India AI Open Round 2, Full Stack Developer (Build level). Full brief: `docs/BRI
 - So AI commentary is cached by `seed` + `index`, about 1,250 balls in all for the demo: generate in batches (one over per call), store, reuse
   every loop. This gives real AI commentary on every ball within free LLM limits.
 
+- Fans who connect get missed balls from memory (last 800 balls per match), not from MongoDB: 50 fans at once froze the 0.1 CPU.
+  Scoring starts 0.8 s after a ball, so its work never falls together with sending one. Slow balls (300 ms+) are logged.
+- All AI calls go through `server/llm.js`: `gemini-3.1-flash-lite` first (about 1 s), `gemini-3.5-flash-lite` as backup.
+  Our own daily limit is 450 calls, at most 250 for chat. It is a guess: the real free limits are only shown in AI Studio.
+- Chat order: login, length, rate limit, word list, AI (2.5 s at most), save, send. If the AI fails, the word list decides.
+
 ## Status
 - [x] Scoring engine, simulator, WebSocket hub, replay, MongoDB store, GET health/matches/balls
 - [x] React scoreboard and feed (mobile-first, in `client/`, built to `client/dist`)
@@ -43,7 +49,8 @@ India AI Open Round 2, Full Stack Developer (Build level). Full brief: `docs/BRI
 - [x] Deployed to Render: https://krikbuzz-live-b0zg.onrender.com (`trust proxy` is 3 there, found by testing)
 - [x] M4 predictions: unique on match + loop + innings + over + user; open until that over's first ball;
       10 for the right bucket, 3 for the one beside it; live leaderboard (`server/predictions.js`)
-- [ ] M5 chat: 5 messages per 10 s (429), AI moderation (422), fallback word list if the LLM is down
+- [x] M5 chat: 5 messages per 10 s (429), AI moderation (422), fallback word list if the LLM is down
+      (`server/chat.js`, `server/moderation.js`, `server/llm.js`); messages older than 7 days are deleted by a TTL index
 - [ ] M6 commentary sent as a separate message with the ball's seq, never delaying the ball;
       "Ask": code computes the facts, the LLM only words them, refuse what the data can't answer
 - [ ] M7 loading, empty, error and reconnecting states; keyboard and screen reader basics

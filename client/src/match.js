@@ -80,3 +80,9 @@ export function resultText({ status, runs, points }) {
   if (status === 'void') return 'Not bowled';
   return `${plural(runs, 'run')}, ${plural(points, 'point')}`;
 }
+
+/** Adds chat messages to the list. Each id appears once, oldest first, and only the newest 200 stay. */
+export function mergeMessages(old, incoming) {
+  const byId = new Map([...(old ?? []), ...incoming].map((m) => [m.id, m]));
+  return [...byId.values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).slice(-200);
+}

@@ -3,6 +3,7 @@ import { randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import express from 'express';
 import jwt from 'jsonwebtoken';
+import { hasBadWord } from './moderation.js';
 
 const scryptAsync = promisify(scrypt); // async, so hashing does not hold up live balls
 const MAX_FAILURES = 10;
@@ -31,6 +32,7 @@ function signupProblem(body) {
   if (problem) return problem;
   if (body.password.length < 8) return 'Password must be at least 8 characters';
   if (typeof body.name !== 'string' || !body.name.trim() || body.name.trim().length > 50) return 'Enter a name of 1 to 50 characters';
+  if (hasBadWord(body.name)) return 'Please choose a different name'; // it is shown in chat and on the leaderboard
   return null;
 }
 

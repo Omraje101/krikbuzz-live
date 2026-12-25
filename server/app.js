@@ -1,11 +1,13 @@
 import http from 'node:http';
 import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { randomBytes } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { createAuth, ensureAdmin } from './auth.js';
+import { createChat } from './chat.js';
 import { Hub } from './hub.js';
+import { createModerator } from './moderation.js';
 import { createPredictions } from './predictions.js';
 import { Simulator } from './simulator.js';
 import { TEAMS } from './teams.js';
@@ -17,6 +19,7 @@ const DEMO_SEEDS = [2, 10, 16, 24, 29]; // five different matches, one per loop.
 
 export async function createServer({
   store, intervalMs, seeds = DEMO_SEEDS, admin = null, trustProxy = false, scoreDelayMs = 800, remember,
+  llm = null, // without an AI, chat is moderated by the word list only
   jwtSecret = randomBytes(32).toString('hex'), // tests and laptops only; index.js requires a real one in production
 }) {
   if (admin) await ensureAdmin(store, admin);
@@ -26,6 +29,7 @@ export async function createServer({
   const matches = new Map();
   const hub = new Hub({ store, hasMatch: (id) => matches.has(id), remember });
   const predictions = createPredictions({ store, matches, hub, requireAuth: auth.requireAuth });
+  const chat = createChat({ store, matches, hub, requireAuth: auth.requireAuth, isAllowed: createModerator({ llm }) });
   const publish = (ball) => {
     hub.publish(ball);
     // Scoring waits a moment, so its work falls between two balls and never competes with sending one.
@@ -39,9 +43,6 @@ export async function createServer({
     const loopMs = Math.round(loopDelay.max / 1e6);
     loopDelay.reset();
     if (timing.saveMs + timing.publishMs >= SLOW_MS) console.warn('slow ball', JSON.stringify({ ...timing, loopMs }));
-    let cpu = ''; try { cpu = readFileSync('/sys/fs/cgroup/cpu.stat', 'utf8'); } catch {}
-    const n = (k) => Number(cpu.match(new RegExp(k + ' (\\d+)'))?.[1] ?? -1);
-    store.diag?.({ kind: 'ball', ...timing, loopMs, up: Math.round(process.uptime()), fans: hub.wss.clients.size, cpuUs: n('usage_usec'), thr: n('nr_throttled'), thrUs: n('throttled_usec'), at: Date.now() });
   };
   const simulator = new Simulator({ matchId: 'demo', seeds, store, intervalMs, publish, onTiming });
   const friendly = new Simulator({ matchId: 'friendly', seeds: [7], store, intervalMs, publish, repeat: false });
@@ -76,7 +77,7 @@ export async function createServer({
     res.json({ balls: await store.ballsSince(req.params.id, since) });
   });
 
-  app.use('/api/matches', predictions.router);
+  app.use('/api/matches', predictions.router, chat.router);
 
   app.post('/api/matches/:id/simulate', auth.requireAuth, auth.requireAdmin, (req, res) => {
     const match = matches.get(req.params.id);

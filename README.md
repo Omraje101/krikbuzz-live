@@ -19,6 +19,9 @@ Run `npm run build` before `npm start`: the server checks for `client/dist` once
 While working on the page, use two terminals: `npm run dev` (server) and `npm run dev:client`
 (page on http://localhost:5173, with `/api` and `/ws` passed to port 4000).
 
+Without `GEMINI_API_KEY` chat still works, but only the word list checks messages.
+With a key, chat messages (never names or emails) go to Google's free tier, which may use them to improve its products.
+
 ## Check it
 
 ```
@@ -37,3 +40,5 @@ npm run load-test -- <link>   # 50 fans for 30 seconds, every ball to everyone w
 | Login and roles (`server/auth.js`, the "friendly" match, `tests/auth.test.js`, login pages) | Claude Code | To be filled in | "Not started" first showed the red live dot |
 | Predictions and leaderboard (`server/predictions.js`, `tests/predictions.test.js`, two panels) | Claude Code | To be filled in | Nothing found in testing |
 | Demo match rotation, two-server prediction check, load test fix | Claude Code | To be filled in | The first load test could count replayed balls as slow. On Render the login limit never worked with `trust proxy` 1 |
+| Delay spikes (`server/hub.js` memory, database pool, scoring pause) | Claude Code | To be filled in | Straight after a deploy one ball took 1.6 s: 50 fans connecting used up the small CPU |
+| Fan chat (`server/chat.js`, `server/moderation.js`, `server/llm.js`, `tests/chat.test.js`, `Chat.jsx`) | Claude Code | To be filled in | The first AI model was often too slow (3 to 4 s), so a faster one goes first. An early version of the backup call hung a test |

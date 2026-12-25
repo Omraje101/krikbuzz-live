@@ -109,6 +109,20 @@ th:last-child, td:last-child { text-align: right; font-weight: 700; }
 tr.me { background: var(--marigold); }
 tr.me th { font-weight: 700; }
 
+/* Chat */
+.chat:focus { outline: none; }
+.messages { max-height: 20rem; margin-top: 0.5rem; overflow-y: auto; overscroll-behavior: contain; background: var(--plate); border-radius: 4px; }
+.messages li { padding: 0.5rem 0.75rem; overflow-wrap: anywhere; }
+.messages li.mine { box-shadow: inset 4px 0 0 var(--marigold); }
+.messages time { font-size: 0.875rem; color: var(--ink-soft); }
+.chat form { margin-top: 0.75rem; }
+.chat label { font-weight: 600; }
+.compose { display: flex; gap: 0.5rem; margin: 0.25rem 0; }
+.compose input { flex: 1; min-width: 0; min-height: 44px; padding: 0 0.75rem; border: 2px solid var(--ink-soft); border-radius: 4px; background: #fff; color: var(--ink); font: inherit; }
+.compose button { flex: none; }
+.compose [aria-disabled='true'] { opacity: 0.7; cursor: default; }
+.count { font-size: 0.875rem; color: var(--ink-soft); }
+
 /* Feed */
 .feed { padding: 1.25rem 0; }
 .feed h2 { padding: 0 1rem 0.75rem; font-size: 1.125rem; }
@@ -123,7 +137,7 @@ tr.me th { font-weight: 700; }
 @media (min-width: 52rem) {
   .columns { display: grid; grid-template-columns: 24rem 1fr; gap: 2rem; align-items: start; padding: 1rem; }
   .board { border-radius: 6px; padding: 1.5rem; }
-  .feed { padding-top: 0; }
+  .chat { padding-top: 0; }
   .notice { margin: 0 1rem; border-radius: 6px; }
 }
 /* Keep the score in view while the feed scrolls. The side scrolls by itself if it is taller than the window. */

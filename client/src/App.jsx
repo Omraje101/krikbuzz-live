@@ -13,6 +13,7 @@ export default function App() {
   return (
     <>
       <a className="skip" href="#feed">Skip to ball by ball</a>
+      <a className="skip" href="#chat">Skip to chat</a>
       <header className="top">
         <h1>Krikbuzz Live</h1>
         {session

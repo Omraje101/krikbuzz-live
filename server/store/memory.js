@@ -3,6 +3,7 @@ export function memoryStore() {
   let balls = [];
   const users = [];
   const predictions = [];
+  const messages = [];
   const sameOver = (a, b) => a.matchId === b.matchId && a.loop === b.loop && a.innings === b.innings && a.over === b.over;
   return {
     async insertBall(ball) {
@@ -58,6 +59,8 @@ export function memoryStore() {
       }
       return [...totals.values()].sort((a, b) => b.points - a.points || a.name.localeCompare(b.name)).slice(0, 100);
     },
+    async saveMessage(message) { messages.push(structuredClone(message)); },
+    async lastMessages(matchId, limit) { return messages.filter((m) => m.matchId === matchId).slice(-limit); },
     async close() {},
   };
 }

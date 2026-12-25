@@ -11,6 +11,7 @@ export async function mongoStore(uri, dbName) {
   const balls = client.db(dbName).collection('balls');
   const users = client.db(dbName).collection('users');
   const predictions = client.db(dbName).collection('predictions');
+  const messages = client.db(dbName).collection('messages');
   // The database itself refuses two balls with the same number, even if two servers are running.
   await balls.createIndex({ matchId: 1, seq: 1 }, { unique: true });
   await users.createIndex({ email: 1 }, { unique: true });
@@ -21,7 +22,9 @@ export async function mongoStore(uri, dbName) {
   await predictions.createIndex({ matchId: 1, status: 1 }); // for scoring and totals
   await predictions.createIndex({ matchId: 1, userId: 1 }); // for one fan's own list
 
-  const diag = client.db(dbName).collection('tmp_timings');
+  await messages.createIndex({ matchId: 1, createdAt: -1 });
+  // MongoDB deletes messages by itself when they are 7 days old, so free storage does not fill up.
+  await messages.createIndex({ createdAt: 1 }, { expireAfterSeconds: 7 * 24 * 60 * 60 });
 
   /** true if saved, false if a unique index says it already exists. */
   async function insert(collection, doc) {
@@ -41,7 +44,6 @@ export async function mongoStore(uri, dbName) {
     lastBall: (matchId) =>
       balls.findOne({ matchId }, { projection: { _id: 0 }, sort: { seq: -1 } }),
     deleteLoopsBefore: (matchId, loop) => balls.deleteMany({ matchId, loop: { $lt: loop } }),
-    diag: (d) => { diag.insertOne(d).catch(() => {}); },
     createUser: (user) => insert(users, user),
     userByEmail: (email) => users.findOne({ email }, { projection: { _id: 0 } }),
     userById: (id) => users.findOne({ id }, { projection: { _id: 0 } }),
@@ -74,6 +76,13 @@ export async function mongoStore(uri, dbName) {
         { $limit: 100 },
         { $project: { _id: 0, userId: '$_id', name: 1, points: 1, correct: 1, predictions: 1 } },
       ]).toArray(),
+
+    saveMessage: (message) => messages.insertOne({ ...message }),
+    /** The newest messages, returned oldest first. */
+    async lastMessages(matchId, limit) {
+      const newest = await messages.find({ matchId }, { projection: { _id: 0 } }).sort({ createdAt: -1 }).limit(limit).toArray();
+      return newest.reverse();
+    },
     close: () => Promise.all([client.close(), ballClient.close()]),
   };
 }

@@ -10,7 +10,7 @@ import { playMatch } from '../server/engine.js';
 import { memoryStore } from '../server/store/memory.js';
 import { TEAMS } from '../server/teams.js';
 import { connectToMatch, retryDelay } from '../client/src/connection.js';
-import { addBall, announcement, breakText, describe, lockText, nextOver, resultText, situation, thisOver } from '../client/src/match.js';
+import { addBall, announcement, breakText, describe, lockText, mergeMessages, nextOver, resultText, situation, thisOver } from '../client/src/match.js';
 
 const script = playMatch(2).balls.map((b, i) => ({ ...b, seq: i + 1, loop: 1 }));
 
@@ -156,4 +156,13 @@ test('what the prediction panel says', () => {
   assert.equal(lockText({}, Array(5).fill({ legal: true })), 'Locks after 1 more ball.');
   assert.equal(resultText({ status: 'scored', runs: 1, points: 10 }), '1 run, 10 points');
   assert.equal(resultText({ status: 'void' }), 'Not bowled');
+});
+
+test('chat messages are merged without duplicates, oldest first', () => {
+  const m = (id) => ({ id: `m${id}`, createdAt: new Date(id * 1000).toISOString() });
+  const ids = (list) => list.map((x) => x.id);
+  const live = mergeMessages(null, [m(3)]); // a live one arrives before the history
+  assert.deepEqual(ids(mergeMessages(live, [m(1), m(2), m(3)])), ['m1', 'm2', 'm3']);
+  const many = mergeMessages([], Array.from({ length: 205 }, (_, i) => m(i + 1)));
+  assert.deepEqual([many.length, many[0].id, many.at(-1).id], [200, 'm6', 'm205']);
 });
