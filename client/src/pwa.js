@@ -29,6 +29,21 @@ export function useInstall() {
   return event && (() => { event.prompt(); setInstallEvent(null); }); // the browser allows one use of each event
 }
 
+/** What the browser knows about the network. true does not promise that our server can be reached. */
+export function useOnline() {
+  const [online, setOnline] = useState(navigator.onLine);
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    return () => {
+      window.removeEventListener('online', update);
+      window.removeEventListener('offline', update);
+    };
+  }, []);
+  return online;
+}
+
 /** Becomes true when the server has another version than the page that is open. A page can stay open for days. */
 export function useNewVersion() {
   const [isNew, setIsNew] = useState(false);

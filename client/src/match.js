@@ -2,7 +2,7 @@
 
 const FEED_LIMIT = 150; // a bit more than one innings, so a page left open all day stays light
 
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+export const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** balls are kept newest first. */
 export const addBall = (balls, ball) => [ball, ...balls].slice(0, FEED_LIMIT);
@@ -59,6 +59,22 @@ export function situation(ball, teams) {
   }
   if (ball.inningsEnd) return `Innings break. ${teams[bowling].name} need ${runs + 1} to win`;
   return `${teams[batting].name} are batting first`;
+}
+
+/**
+ * What the scoreboard needs, taken from a saved scorecard. For a page that has no balls yet, or no internet.
+ * null before the first ball of a match.
+ */
+export function ballFromCard(card) {
+  const innings = card?.innings.findLast((i) => i.batters.length > 0);
+  if (!innings) return null;
+  const { number, batting, runs, wickets, overs, runRate, target } = innings;
+  const [full, part] = overs.split('.').map(Number);
+  const ballsLeft = 120 - full * 6 - part;
+  return {
+    result: card.result, inningsEnd: Boolean(card.result) || wickets === 10 || ballsLeft === 0,
+    score: { innings: number, batting, bowling: batting === 'PUN' ? 'CHE' : 'PUN', runs, wickets, overs, runRate, target, ballsLeft },
+  };
 }
 
 /** The next over that can be predicted after this ball, or null during the last over of the match. */

@@ -21,7 +21,7 @@ em { font-style: normal; font-size: 0.875rem; }
 h1, h2, h3 { line-height: 1.2; }
 
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; box-shadow: 0 0 0 3px var(--marigold); }
-.feed:focus { outline: none; }
+#match:focus { outline: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip { position: absolute; left: 1rem; top: -4rem; z-index: 1; padding: 0.5rem 1rem; background: var(--plate); color: var(--ink); }
 .skip:focus { top: 0.5rem; }
@@ -30,7 +30,7 @@ button:disabled { opacity: 0.7; cursor: default; }
 button.quiet { background: none; color: var(--enamel); box-shadow: inset 0 0 0 2px var(--enamel); }
 button.link { padding: 0; background: none; color: var(--enamel); text-decoration: underline; }
 
-.top { display: flex; justify-content: space-between; align-items: center; max-width: 68rem; margin: auto; padding: 0.75rem 1rem; }
+.top { display: flex; justify-content: space-between; align-items: center; max-width: 92rem; margin: auto; padding: 0.75rem 1rem; }
 .top h1 { font: 700 1.375rem/1.2 var(--narrow); }
 .account { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
 .account button { flex: none; padding: 0 0.75rem; }
@@ -47,6 +47,7 @@ button.link { padding: 0; background: none; color: var(--enamel); text-decoratio
 
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0 1rem; }
 .matches { display: flex; gap: 0.25rem; }
+.simulated { padding: 0 1rem 0.5rem; font-size: 0.875rem; }
 .age { font-weight: 600; }
 .matches button { border-radius: 4px 4px 0 0; background: none; color: var(--enamel); }
 .matches button[aria-current] { background: var(--enamel); color: #fff; }
@@ -55,29 +56,42 @@ button.link { padding: 0; background: none; color: var(--enamel); text-decoratio
 .status::before { content: ''; width: 0.625rem; height: 0.625rem; border-radius: 50%; border: 2px solid var(--ink-soft); }
 .status.live::before { background: var(--wicket); border-color: var(--wicket); }
 
-main { max-width: 68rem; margin: auto; }
+main { max-width: 92rem; margin: auto; }
 .notice { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 1rem; background: var(--marigold); }
 .notice button { flex: none; }
 .placeholder { padding: 4rem 1rem; text-align: center; }
 .placeholder button { margin-top: 1rem; }
 footer { padding: 2rem 1rem; text-align: center; font-size: 0.875rem; color: var(--ink-soft); }
 
+/* The head: status, score and tabs. On a phone it stays at the top of the screen. */
+html { scroll-padding-top: 15rem; } /* so a focused field is never hidden behind it */
+.left, .middle, .right { display: contents; } /* phone: the head and the views are one column */
+.head { position: sticky; top: 0; z-index: 1; }
+.tabs { display: flex; background: var(--plate); border-bottom: 2px solid var(--enamel); }
+.tabs button { flex: 1 1 auto; min-width: 0; padding: 0 0.375rem; border-radius: 0; background: none; color: var(--enamel); }
+.tabs [aria-selected='true'] { background: var(--marigold); color: var(--ink); }
+.tabs button:focus-visible { outline-offset: -3px; box-shadow: none; }
+.offline { padding: 1.25rem 1rem 0; font-weight: 600; }
+.offline:only-child { padding: 3rem 1rem; text-align: center; }
+@media (max-height: 30rem) { .head { position: static; } html { scroll-padding-top: 0; } } /* a phone on its side has no room for it */
+
 /* Scoreboard */
-.board { padding: 1.25rem 1rem 1.5rem; background: var(--enamel); color: #fff; }
+.board { padding: 0.625rem 1rem 0.75rem; background: var(--enamel); color: #fff; }
 .board :focus-visible { outline-color: #fff; }
-.board h2 { font-size: 1.125rem; }
+.board h2 { font-size: 1rem; }
 .board h2 span { font-weight: 400; }
-.score { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem 1rem; margin: 1rem 0 0.75rem; }
-.plates { display: flex; align-items: center; gap: 4px; font: 700 3.5rem/1 var(--narrow); font-variant-numeric: tabular-nums; }
-.plate { min-width: 2.75rem; padding: 0.625rem 0.25rem 0.5rem; border-radius: 3px; background: var(--plate); color: var(--ink); text-align: center; box-shadow: 0 3px 0 #0b1a40; transform-origin: top; animation: hang 0.35s ease-out; }
+.score { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; margin: 0.5rem 0; }
+.plates { display: flex; align-items: center; gap: 3px; font: 700 2.25rem/1 var(--narrow); font-variant-numeric: tabular-nums; }
+.plate { min-width: 1.875rem; padding: 0.375rem 0.125rem 0.25rem; border-radius: 3px; background: var(--plate); color: var(--ink); text-align: center; box-shadow: 0 3px 0 #0b1a40; transform-origin: top; animation: hang 0.35s ease-out; }
 .slash { padding: 0 0.125rem; }
 @keyframes hang { from { transform: rotateX(-80deg); } }
-.overs strong { font: 700 1.75rem/1 var(--narrow); }
-.situation { font-size: 1.125rem; font-weight: 600; color: var(--marigold); }
+.overs strong { font: 700 1.5rem/1 var(--narrow); }
+.situation { font-weight: 600; color: var(--marigold); }
 .rates { display: flex; gap: 2rem; margin-top: 0.75rem; }
 .rates div { display: flex; gap: 0.5rem; }
 .rates dd { font-weight: 700; }
-.board h3 { margin: 1.25rem 0 0.5rem; padding-top: 1rem; border-top: 1px solid var(--enamel-light); font-size: 1rem; }
+.crease { border-top: 1px solid var(--enamel-light); padding-bottom: 1.25rem; }
+.board h3 { margin: 0.75rem 0 0.5rem; font-size: 1rem; }
 
 /* The small plate for one ball. Used on the board and in the feed. */
 .mark { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 3px; background: var(--plate); color: var(--ink); font: 700 1.125rem/1 var(--narrow); }
@@ -134,7 +148,6 @@ tr.me th { font-weight: 700; }
 .answer .asked { font-size: 0.875rem; color: var(--ink-soft); }
 
 /* Chat */
-.chat:focus { outline: none; }
 .messages { max-height: 20rem; margin-top: 0.5rem; overflow-y: auto; overscroll-behavior: contain; background: var(--plate); border-radius: 4px; }
 .messages li { padding: 0.5rem 0.75rem; overflow-wrap: anywhere; }
 .messages li.mine { box-shadow: inset 4px 0 0 var(--marigold); }
@@ -155,17 +168,36 @@ tr.me th { font-weight: 700; }
 .label, .after { font-variant-numeric: tabular-nums; }
 .after, .who { font-size: 0.875rem; color: var(--ink-soft); }
 .commentary { grid-column: 2 / -1; }
-.commentary .by { padding: 0 0.25rem; border: 1px solid var(--ink-soft); border-radius: 3px; font-size: 0.75rem; color: var(--ink-soft); }
+.by { padding: 0 0.25rem; border: 1px solid var(--ink-soft); border-radius: 3px; font-size: 0.75rem; color: var(--ink-soft); }
 .row.four, .row.six, .row.wicket { background: var(--plate); }
 .row.four .what, .row.six .what, .row.wicket .what { font-size: 1.125rem; font-weight: 800; }
 .row.wicket .what { color: var(--wicket); }
 
+/* The summary at the end of an innings, in the feed and on the scorecard */
+.summary { margin: 0.5rem 0; padding: 0.75rem; background: var(--plate); border-left: 4px solid var(--marigold); font-size: 1rem; font-weight: 400; }
+.summary ul { margin-top: 0.5rem; padding-left: 1.25rem; list-style: disc; }
+
 @media (min-width: 52rem) {
-  .columns { display: grid; grid-template-columns: 24rem 1fr; gap: 2rem; align-items: start; padding: 1rem; }
-  .board { border-radius: 6px; padding: 1.5rem; }
-  .ask { padding-top: 0; }
-  .notice { margin: 0 1rem; border-radius: 6px; }
+  .columns { display: grid; grid-template: 'left middle' auto 'right middle' 1fr / 22rem minmax(0, 1fr); gap: 0 2rem; align-items: start; padding: 1rem; }
+  .left { display: block; grid-area: left; }
+  .middle { display: block; grid-area: middle; }
+  .right { display: block; grid-area: right; }
+  .head { position: static; }
+  html { scroll-padding-top: 0; }
+  .head .status { border-radius: 6px 6px 0 0; }
+  .board { padding: 1.25rem 1.5rem 1.5rem; }
+  .left .board { border-radius: 0 0 6px 6px; }
+  .crease { border: 0; border-radius: 6px; }
+  .board h2 { font-size: 1.125rem; }
+  .plates { gap: 4px; font-size: 3.5rem; }
+  .plate { min-width: 2.75rem; padding: 0.625rem 0.25rem 0.5rem; }
+  .overs strong { font-size: 1.75rem; }
+  .feed ol { max-height: 36rem; overflow-y: auto; }
+  .notice { margin: 1rem 1rem 0; border-radius: 6px; }
 }
-/* Keep the score in view while the feed scrolls. The side scrolls by itself if it is taller than the window. */
-@media (min-width: 52rem) { .side { position: sticky; top: 0; max-height: 100vh; overflow-y: auto; } }
+/* Room for three columns. The outer two stay in view while the feed scrolls, and scroll by themselves if they are too tall. */
+@media (min-width: 80rem) {
+  .columns { grid-template: 'left middle right' / 22rem minmax(0, 1fr) 22rem; }
+  .left, .right { position: sticky; top: 0; max-height: 100vh; overflow-y: auto; }
+}
 @media (prefers-reduced-motion: reduce) { .plate { animation: none; } }

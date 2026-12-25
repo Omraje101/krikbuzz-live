@@ -63,6 +63,7 @@ export function countBall(card, ball) {
     }
     innings.fallOfWickets.push({ wicket: score.wickets, runs: score.runs, over: ball.label, player: ball.striker });
   }
+  if (ball.summary) innings.summary = ball.summary; // on the last ball of an innings, see summary.js
   for (const { name } of score.batters) batterOf(innings, name); // at the crease, maybe without a ball yet
   return card;
 }

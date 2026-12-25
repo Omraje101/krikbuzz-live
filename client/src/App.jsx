@@ -15,8 +15,7 @@ export default function App() {
 
   return (
     <>
-      <a className="skip" href="#feed">Skip to ball by ball</a>
-      <a className="skip" href="#chat">Skip to chat</a>
+      <a className="skip" href="#match">Skip to the match</a>
       <header className="top">
         <h1>Krikbuzz Live</h1>
         {session
@@ -41,13 +40,14 @@ export default function App() {
           <AuthForm key={authMode} mode={authMode} setMode={setAuthMode} onClose={() => setAuthMode(null)}
             onDone={(next) => { logIn(next); setAuthMode(null); }} />
         )}
+        <p className="simulated">This is a <strong>simulated match</strong> with invented players.</p>
         <div className="bar">
-        <nav className="matches" aria-label="Matches">
-          {MATCHES.map(([id, name]) => (
-            <button key={id} aria-current={id === matchId ? 'true' : undefined} onClick={() => setMatchId(id)}>{name}</button>
-          ))}
-        </nav>
-        {install && <button className="link" onClick={install}>Install app</button>}
+          <nav className="matches" aria-label="Matches">
+            {MATCHES.map(([id, name]) => (
+              <button key={id} aria-current={id === matchId ? 'true' : undefined} onClick={() => setMatchId(id)}>{name}</button>
+            ))}
+          </nav>
+          {install && <button className="link" onClick={install}>Install app</button>}
         </div>
         {/* The key makes React start fresh for another match, so balls of two matches never mix. */}
         <MatchView key={matchId} matchId={matchId} session={session}
@@ -55,7 +55,7 @@ export default function App() {
           onLoggedOut={() => { logOut(); setAuthMode('login'); }} />
       </main>
 
-      <footer>Invented teams and players. The demo match starts again when it ends.</footer>
+      <footer>Krikbuzz Live is a project for India AI Open. When the demo match ends, the next one starts by itself.</footer>
     </>
   );
 }

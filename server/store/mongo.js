@@ -23,6 +23,7 @@ export async function mongoStore(uri, dbName, step = (name, work) => work()) {
   const predictions = client.db(dbName).collection('predictions');
   const messages = client.db(dbName).collection('messages');
   const commentary = client.db(dbName).collection('commentary');
+  const summaries = client.db(dbName).collection('summaries');
   const aiUsage = client.db(dbName).collection('ai_usage'); // one small document per model per day
   await step('MongoDB indexes', createIndexes);
 
@@ -106,6 +107,8 @@ export async function mongoStore(uri, dbName, step = (name, work) => work()) {
     saveCommentary: (lines) => commentary.bulkWrite(lines.map((line) => ({
       replaceOne: { filter: { _id: `${line.seed}:${line.index}` }, replacement: line, upsert: true },
     }))),
+    allSummaries: () => summaries.find({}, { projection: { _id: 0 } }).toArray(),
+    saveSummary: (s) => summaries.replaceOne({ _id: `${s.seed}:${s.innings}` }, s, { upsert: true }),
     /** Adds a late line to a ball that was already saved. line: { commentary, commentaryBy } */
     addCommentary: (matchId, seq, line) => balls.updateOne({ matchId, seq }, { $set: line }),
 

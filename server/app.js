@@ -13,6 +13,7 @@ import { createModerator } from './moderation.js';
 import { createPredictions } from './predictions.js';
 import { scorecardOf } from './scorecard.js';
 import { Simulator } from './simulator.js';
+import { createSummaries } from './summary.js';
 import { TEAMS } from './teams.js';
 
 const SLOW_MS = 300; // a ball that takes longer than this to save and send is worth a log line
@@ -24,7 +25,7 @@ const DEMO_SEEDS = [2, 10, 16, 24, 29]; // five different matches, one per loop.
 export async function createServer({
   dist = DIST, // tests pass a folder of their own
   store, intervalMs, seeds = DEMO_SEEDS, admin = null, trustProxy = false, scoreDelayMs = 800, remember,
-  commentaryPauses = {}, // tests make them short
+  commentaryPauses = {}, summaryPauses = {}, // tests make them short
   moderate = null, // tests pass one with short waiting times
   llm = null, // without an AI, chat is moderated by the word list only
   step = (name, work) => work(), // index.js passes one that times each step and stops it if it hangs
@@ -40,6 +41,8 @@ export async function createServer({
   const chat = createChat({ store, matches, hub, requireAuth: auth.requireAuth, moderate: moderate ?? createModerator({ llm }) });
   const ask = createAsk({ store, llm, hub, matches, findUser: auth.findUser });
   const commentary = createCommentary({ store, llm, hub, matches, seeds: [...seeds, FRIENDLY_SEED], ...commentaryPauses });
+  const summaries = createSummaries({ store, llm, seeds: [...seeds, FRIENDLY_SEED], ...summaryPauses });
+  const wordsFor = (where) => ({ ...commentary.lineFor(where), ...summaries.forBall(where) }); // only looks in memory
   const publish = (ball) => {
     hub.publish(ball);
     if (!ball.commentary) commentary.sendMissing(); // its line may have arrived while the ball was being saved
@@ -55,8 +58,8 @@ export async function createServer({
     loopDelay.reset();
     if (timing.saveMs + timing.publishMs >= SLOW_MS) console.warn('slow ball', JSON.stringify({ ...timing, loopMs }));
   };
-  const simulator = new Simulator({ matchId: 'demo', seeds, store, intervalMs, publish, onTiming, commentaryFor: commentary.lineFor });
-  const friendly = new Simulator({ matchId: 'friendly', seeds: [FRIENDLY_SEED], store, intervalMs, publish, repeat: false, commentaryFor: commentary.lineFor });
+  const simulator = new Simulator({ matchId: 'demo', seeds, store, intervalMs, publish, onTiming, wordsFor });
+  const friendly = new Simulator({ matchId: 'friendly', seeds: [FRIENDLY_SEED], store, intervalMs, publish, repeat: false, wordsFor });
   matches.set('demo', { title: 'Pune Panthers v Chennai Comets', simulator });
   matches.set('friendly', { title: 'Friendly: Pune Panthers v Chennai Comets', simulator: friendly });
 
@@ -142,6 +145,7 @@ export async function createServer({
       predictions.score(id); // what a crash or restart missed. It catches its own errors
     }
     commentary.start(); // catches its own errors too
+    summaries.start(); // the same
   });
   return {
     server, simulator, friendly, score: predictions.score,
@@ -149,6 +153,7 @@ export async function createServer({
       simulator.stop();
       friendly.stop();
       commentary.stop();
+      summaries.stop();
       loopDelay.disable();
       hub.close();
       await new Promise((done) => { server.close(done); server.closeAllConnections(); });

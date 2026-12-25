@@ -1,3 +1,5 @@
+import Summary from './Summary.jsx';
+
 const rate = (value, digits) => (value === null ? '-' : value.toFixed(digits));
 
 function howOut({ out, bowler }) {
@@ -7,9 +9,9 @@ function howOut({ out, bowler }) {
 
 /**
  * saved: { card, savedAt }, from GET /scorecard and then kept up to date ball by ball. null while loading.
- * age: a sentence about how old the card is, or null while it is live.
+ * offline: there is no connection, so a missing card can't be loaded. age: a sentence about how old the card is, or null while it is live.
  */
-export default function Scorecard({ saved, age, error, retry }) {
+export default function Scorecard({ saved, age, error, retry, offline }) {
   const card = saved?.card;
   // The innings that is being played comes first, so nobody has to scroll for it.
   const played = card?.innings.filter((i) => i.batters.length > 0).reverse() ?? [];
@@ -20,7 +22,7 @@ export default function Scorecard({ saved, age, error, retry }) {
       <h2 id="card-title">Scorecard</h2>
       {error && <div className="error" role="alert"><p>{error}</p><button onClick={retry}>Try again</button></div>}
       {card && age && <p className="age">{age}</p>}
-      {!card && !error && <p>Loading the scorecard...</p>}
+      {!card && !error && <p>{offline ? 'You are offline, and no scorecard is saved on this device yet. Open this page once with internet.' : 'Loading the scorecard...'}</p>}
       {card?.result && <p><strong>{card.result}</strong></p>}
       {card && played.length === 0 && <p>No balls bowled yet. The scorecard fills in with the first ball.</p>}
       {played.map((innings) => (
@@ -35,10 +37,11 @@ export default function Scorecard({ saved, age, error, retry }) {
 
 /** over: this innings has ended, so whoever is left will not bat. */
 function Innings({ innings, over }) {
-  const { team, runs, wickets, overs, runRate, batters, yetToBat, extras, fallOfWickets, bowlers } = innings;
+  const { team, runs, wickets, overs, runRate, batters, yetToBat, extras, fallOfWickets, bowlers, summary } = innings;
   return (
     <>
       <h3>{team} <span className="total">{runs}/{wickets}</span> <span className="count">{overs} overs, {runRate.toFixed(2)} an over</span></h3>
+      {summary && <Summary summary={summary} />}
       <table className="figures" aria-label={`${team} batting`}>
         <thead>
           <tr><th scope="col">Batter</th><Th full="Runs">R</Th><Th full="Balls">B</Th><Th full="Fours">4s</Th><Th full="Sixes">6s</Th><Th full="Strike rate">SR</Th></tr>

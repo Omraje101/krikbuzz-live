@@ -14,6 +14,7 @@ const JOBS = {
   ask:        { models: [M35, M31], minute: 13, day: 450 },
   chat:       { models: [M35, M31], minute: 9, day: 350 },
   commentary: { models: [M31], minute: 6, day: 300, ownMinute: 4 }, // and never more than 4 a minute by itself
+  summary:    { models: [M31], minute: 8, day: 350, ownMinute: 2 }, // 12 in all, so it may go on when commentary has to stop
 };
 
 // Google starts a new day at midnight Pacific time.

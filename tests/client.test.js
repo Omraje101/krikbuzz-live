@@ -10,9 +10,10 @@ import { createServer } from '../server/app.js';
 import { Simulator } from '../server/simulator.js';
 import { playMatch } from '../server/engine.js';
 import { memoryStore } from '../server/store/memory.js';
+import { scorecardOf } from '../server/scorecard.js';
 import { TEAMS } from '../server/teams.js';
 import { connectToMatch, retryDelay } from '../client/src/connection.js';
-import { addBall, addCommentary, announcement, breakText, describe, lockText, mergeMessages, nextOver, resultText, situation, thisOver } from '../client/src/match.js';
+import { addBall, addCommentary, announcement, ballFromCard, breakText, describe, lockText, mergeMessages, nextOver, resultText, situation, thisOver } from '../client/src/match.js';
 
 const script = playMatch(2).balls.map((b, i) => ({ ...b, seq: i + 1, loop: 1 }));
 
@@ -174,4 +175,16 @@ test('late commentary goes to its own ball, and the page has the same example qu
   assert.deepEqual(balls, [{ seq: 2 }, { seq: 1, commentary: 'A single.', commentaryBy: 'ai' }]);
   const page = await readFile(new URL('../client/src/Ask.jsx', import.meta.url), 'utf8');
   for (const question of EXAMPLES) assert.ok(page.includes(question));
+});
+
+test('a scoreboard drawn from the saved scorecard says the same as one drawn from the last ball', () => {
+  assert.equal(ballFromCard(null), null);
+  assert.equal(ballFromCard(scorecardOf([])), null);
+  for (let i = 1; i <= script.length; i++) {
+    const last = script[i - 1], ball = ballFromCard(scorecardOf(script.slice(0, i)));
+    const { batters, ...score } = last.score;
+    assert.deepEqual(ball.score, score);
+    assert.equal(ball.inningsEnd, last.inningsEnd);
+    assert.equal(situation(ball, TEAMS), situation(last, TEAMS));
+  }
 });

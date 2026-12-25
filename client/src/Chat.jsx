@@ -5,8 +5,8 @@ import { timeText } from './match.js';
 const MAX_LENGTH = 300; // the server has the same limit and is the one that decides
 
 
-/** messages: oldest first, or null while loading. addMessage puts my own message in the list. */
-export default function Chat({ matchId, messages, error, retry, addMessage, session, onLogin, onLoggedOut }) {
+/** visible: false while another tab is open. messages: oldest first, or null while loading. addMessage puts my own message in the list. */
+export default function Chat({ visible, matchId, messages, error, retry, addMessage, session, onLogin, onLoggedOut }) {
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState('');
@@ -17,10 +17,10 @@ export default function Chat({ matchId, messages, error, retry, addMessage, sess
   // Follow new messages only for someone who is already at the bottom.
   // This scrolls the list itself, never the page.
   useLayoutEffect(() => {
-    if (!list.current) return;
+    if (!list.current || !visible) return; // a hidden list has no height, so it can't be scrolled
     if (atBottom.current) toBottom();
     else setUnread(true);
-  }, [messages]);
+  }, [messages, visible]);
 
   function toBottom() {
     list.current.scrollTop = list.current.scrollHeight;
@@ -55,7 +55,7 @@ export default function Chat({ matchId, messages, error, retry, addMessage, sess
   }
 
   return (
-    <section className="panel chat" id="chat" tabIndex={-1} aria-labelledby="chat-title">
+    <section className="panel chat" aria-labelledby="chat-title">
       <h2 id="chat-title">Fan chat</h2>
       {error && <p className="error" role="alert">{error} <button className="link" onClick={retry}>Try again</button></p>}
       {!messages && !error && <p>Loading the chat...</p>}
