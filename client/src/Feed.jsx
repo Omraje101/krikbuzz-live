@@ -30,6 +30,11 @@ function FeedRow({ ball }) {
         <p className="who">{ball.bowler} to {ball.striker}</p>
       </div>
       <span className="after">{ball.score.runs}/{ball.score.wickets}</span>
+      {ball.commentary && (
+        <p className="commentary">
+          {ball.commentary} {ball.commentaryBy === 'ai' && <span className="by" title="Written by AI from the ball's data, checked by code">AI</span>}
+        </p>
+      )}
     </li>
   );
 }

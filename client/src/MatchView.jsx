@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { post } from './api.js';
 import { useMatch } from './useMatch.js';
 import Scoreboard from './Scoreboard.jsx';
+import Ask from './Ask.jsx';
 import Chat from './Chat.jsx';
 import Predict from './Predict.jsx';
 import Leaderboard from './Leaderboard.jsx';
@@ -22,8 +23,11 @@ export default function MatchView({ matchId, session, onLogin, onLoggedOut }) {
     </>
   );
 
-  const chat = match && (
-    <Chat error={chatError} retry={loadChat} {...{ matchId, messages, addMessage, session, onLogin, onLoggedOut }} />
+  const talk = match && (
+    <>
+      <Ask matchId={matchId} session={session} />
+      <Chat error={chatError} retry={loadChat} {...{ matchId, messages, addMessage, session, onLogin, onLoggedOut }} />
+    </>
   );
 
   return (
@@ -45,10 +49,10 @@ export default function MatchView({ matchId, session, onLogin, onLoggedOut }) {
         ? (
           <div className="columns">
             <div className="side"><Scoreboard balls={balls} teams={match.teams} />{panels}</div>
-            <div>{chat}<Feed balls={balls} /></div>
+            <div>{talk}<Feed balls={balls} /></div>
           </div>
         )
-        : <><Placeholder {...{ status, match, retryNow, isAdmin, session, onLoggedOut }} />{panels}{chat}</>}
+        : <><Placeholder {...{ status, match, retryNow, isAdmin, session, onLoggedOut }} />{panels}{talk}</>}
 
       {/* Always on the page, because screen readers only notice changes inside an existing region. */}
       <p className="sr-only" aria-live="polite">{spoken}</p>

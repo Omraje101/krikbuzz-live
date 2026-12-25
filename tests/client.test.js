@@ -2,15 +2,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import { readFile } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { WebSocketServer } from 'ws';
+import { EXAMPLES } from '../server/ask.js';
 import { createServer } from '../server/app.js';
 import { Simulator } from '../server/simulator.js';
 import { playMatch } from '../server/engine.js';
 import { memoryStore } from '../server/store/memory.js';
 import { TEAMS } from '../server/teams.js';
 import { connectToMatch, retryDelay } from '../client/src/connection.js';
-import { addBall, announcement, breakText, describe, lockText, mergeMessages, nextOver, resultText, situation, thisOver } from '../client/src/match.js';
+import { addBall, addCommentary, announcement, breakText, describe, lockText, mergeMessages, nextOver, resultText, situation, thisOver } from '../client/src/match.js';
 
 const script = playMatch(2).balls.map((b, i) => ({ ...b, seq: i + 1, loop: 1 }));
 
@@ -165,4 +167,11 @@ test('chat messages are merged without duplicates, oldest first', () => {
   assert.deepEqual(ids(mergeMessages(live, [m(1), m(2), m(3)])), ['m1', 'm2', 'm3']);
   const many = mergeMessages([], Array.from({ length: 205 }, (_, i) => m(i + 1)));
   assert.deepEqual([many.length, many[0].id, many.at(-1).id], [200, 'm6', 'm205']);
+});
+
+test('late commentary goes to its own ball, and the page has the same example questions as the server', async () => {
+  const balls = addCommentary([{ seq: 2 }, { seq: 1 }], { type: 'commentary', matchId: 'demo', seq: 1, commentary: 'A single.', commentaryBy: 'ai' });
+  assert.deepEqual(balls, [{ seq: 2 }, { seq: 1, commentary: 'A single.', commentaryBy: 'ai' }]);
+  const page = await readFile(new URL('../client/src/Ask.jsx', import.meta.url), 'utf8');
+  for (const question of EXAMPLES) assert.ok(page.includes(question));
 });

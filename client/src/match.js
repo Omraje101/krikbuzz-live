@@ -7,6 +7,10 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 /** balls are kept newest first. */
 export const addBall = (balls, ball) => [ball, ...balls].slice(0, FEED_LIMIT);
 
+/** Adds a line of commentary that came later than its ball. */
+export const addCommentary = (balls, { seq, commentary, commentaryBy }) =>
+  balls.map((ball) => (ball.seq === seq ? { ...ball, commentary, commentaryBy } : ball));
+
 /** mark: short text for the small plate. kind: picks the colour. text: the full words. */
 export function describe(ball) {
   const { bat, extra, total } = ball.runs;

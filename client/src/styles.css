@@ -109,6 +109,14 @@ th:last-child, td:last-child { text-align: right; font-weight: 700; }
 tr.me { background: var(--marigold); }
 tr.me th { font-weight: 700; }
 
+/* Ask the match */
+.ask label { font-weight: 600; }
+.examples { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
+.examples button { padding: 0 0.75rem; font-weight: 400; box-shadow: inset 0 0 0 1px var(--enamel); }
+.examples [aria-disabled='true'] { opacity: 0.7; cursor: default; }
+.answer:not(:empty) { margin-top: 0.75rem; padding: 0.75rem; background: var(--plate); border-radius: 4px; overflow-wrap: anywhere; }
+.answer .asked { font-size: 0.875rem; color: var(--ink-soft); }
+
 /* Chat */
 .chat:focus { outline: none; }
 .messages { max-height: 20rem; margin-top: 0.5rem; overflow-y: auto; overscroll-behavior: contain; background: var(--plate); border-radius: 4px; }
@@ -130,6 +138,8 @@ tr.me th { font-weight: 700; }
 .row { display: grid; grid-template-columns: 2.125rem 2.5rem 1fr auto; gap: 0.625rem; align-items: center; padding: 0.625rem 1rem; border-bottom: 1px solid #c3d2e8; }
 .label, .after { font-variant-numeric: tabular-nums; }
 .after, .who { font-size: 0.875rem; color: var(--ink-soft); }
+.commentary { grid-column: 2 / -1; }
+.commentary .by { padding: 0 0.25rem; border: 1px solid var(--ink-soft); border-radius: 3px; font-size: 0.75rem; color: var(--ink-soft); }
 .row.four, .row.six, .row.wicket { background: var(--plate); }
 .row.four .what, .row.six .what, .row.wicket .what { font-size: 1.125rem; font-weight: 800; }
 .row.wicket .what { color: var(--wicket); }
@@ -137,7 +147,7 @@ tr.me th { font-weight: 700; }
 @media (min-width: 52rem) {
   .columns { display: grid; grid-template-columns: 24rem 1fr; gap: 2rem; align-items: start; padding: 1rem; }
   .board { border-radius: 6px; padding: 1.5rem; }
-  .chat { padding-top: 0; }
+  .ask { padding-top: 0; }
   .notice { margin: 0 1rem; border-radius: 6px; }
 }
 /* Keep the score in view while the feed scrolls. The side scrolls by itself if it is taller than the window. */

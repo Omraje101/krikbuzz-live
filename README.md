@@ -19,8 +19,8 @@ Run `npm run build` before `npm start`: the server checks for `client/dist` once
 While working on the page, use two terminals: `npm run dev` (server) and `npm run dev:client`
 (page on http://localhost:5173, with `/api` and `/ws` passed to port 4000).
 
-Without `GEMINI_API_KEY` chat still works, but only the word list checks messages.
-With a key, chat messages (never names or emails) go to Google's free tier, which may use them to improve its products.
+Without `GEMINI_API_KEY` chat still works, but only the word list checks messages, Ask uses keywords, and no new commentary is written.
+With a key, chat messages and questions (never names or emails) go to Google's free tier, which may use them to improve its products.
 
 ## Check it
 
@@ -43,3 +43,6 @@ npm run load-test -- <link>   # 50 fans for 30 seconds, every ball to everyone w
 | Delay spikes (`server/hub.js` memory, database pool, scoring pause) | Claude Code | To be filled in | Straight after a deploy one ball took 1.6 s: 50 fans connecting used up the small CPU |
 | Fan chat (`server/chat.js`, `server/moderation.js`, `server/llm.js`, `tests/chat.test.js`, `Chat.jsx`) | Claude Code | To be filled in | The first AI model was often too slow (3 to 4 s), so a faster one goes first. An early version of the backup call hung a test |
 | Safe startup (`server/startup.js`, `tests/startup.test.js`) | Claude Code | To be filled in | One deploy failed. Render's log shows it took almost 12 minutes to start the app, which then listened within 10 seconds. Why the health check still failed for the next 3 minutes is unknown. So this change did not fix a proven cause. It removes a different risk found on the way: a silent database connection could make a start hang forever |
+| AI limits and faster moderation (`server/llm.js`, `server/moderation.js`, `tests/llm.test.js`) | Claude Code | To be filled in | On the live link about 5 of 11 checks were too slow for the first version. Now two models race and a late "block" removes the message |
+| Commentary (`server/commentary.js`, `tests/commentary.test.js`) | Claude Code. The lines themselves are written by Gemini and checked by code | To be filled in | The first prompt gave robotic lines and invented words like "massive", so the prompt was changed and the checker made stricter |
+| Ask the match (`server/ask.js`, `server/queries.js`, `tests/ask.test.js`, `Ask.jsx`) | Claude Code | To be filled in | An early version read "What is the score" as a player called "the", and took "Virat" for our "Vikrant" |

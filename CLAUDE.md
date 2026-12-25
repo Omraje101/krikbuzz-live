@@ -33,7 +33,7 @@ India AI Open Round 2, Full Stack Developer (Build level). Full brief: `docs/BRI
   `seq` keeps rising; `loop` counts matches played; `index` is the place in that match's script.
 - Predictions: the over locks in memory before its first ball is saved, and the latest ball in the database is checked too. Scoring sweeps every "waiting"
   prediction after each over and at startup, sets points once, and totals are always summed fresh.
-- So AI commentary is cached by `seed` + `index`, about 1,250 balls in all for the demo: generate in batches (one over per call), store, reuse
+- So AI commentary is cached by `seed` + `index`, 1,442 balls in all with "friendly": generate in batches (two overs per call), store, reuse
   every loop. This gives real AI commentary on every ball within free LLM limits.
 
 - Fans who connect get missed balls from memory (last 800 balls per match), not from MongoDB: 50 fans at once froze the 0.1 CPU.
@@ -43,9 +43,16 @@ India AI Open Round 2, Full Stack Developer (Build level). Full brief: `docs/BRI
   Every MongoDB command has a 10 s limit. The driver's default is to wait forever, which can hang a start.
   This was not the cause of the failed deploy of 6c79a1e: Render took almost 12 minutes to run `npm start`, the app listened
   10 seconds later, and why the health check still failed for the next 3 minutes is unknown.
-- All AI calls go through `server/llm.js`: `gemini-3.1-flash-lite` first (about 1 s), `gemini-3.5-flash-lite` as backup.
-  Our own daily limit is 450 calls, at most 250 for chat. It is a guess: the real free limits are only shown in AI Studio.
-- Chat order: login, length, rate limit, word list, AI (2.5 s at most), save, send. If the AI fails, the word list decides.
+- All AI calls go through `server/llm.js`. Google's free limits: 15 a minute and 500 a day for each model. We stop at 13 and 450,
+  counted per model in MongoDB (`ai_usage`), reset at midnight Pacific. Commentary stops first, then chat; Ask keeps a reserve.
+  Chat and Ask: `gemini-3.5-flash-lite`, and after 1.5 s also `gemini-3.1-flash-lite`; the first valid answer wins. Commentary: 3.1 only.
+  Google's queue is the slow part (0.4 to 18 s for the same request), not our prompt or connection.
+- Tests on a laptop use the same Google quota as the live server, but count it in their own database.
+- Chat order: login, length, rate limit, word list, AI (5 s at most), save, send. If the AI fails, the word list decides.
+  If the AI is too slow the message is shown, and a late "block" removes it everywhere (type "chat-removed").
+- Commentary: 2 overs per call, about 130 calls once for all 6 matches. Every line is checked against its ball in code; a bad line
+  gets one more try, then a template. `commentaryBy` says "ai" or "template". Lines are checked again when they are loaded.
+- Ask: the AI never sees the score and never writes a number or a word of the answer. The over number is read from the question by code.
 
 ## Status
 - [x] Scoring engine, simulator, WebSocket hub, replay, MongoDB store, GET health/matches/balls
@@ -56,8 +63,9 @@ India AI Open Round 2, Full Stack Developer (Build level). Full brief: `docs/BRI
       10 for the right bucket, 3 for the one beside it; live leaderboard (`server/predictions.js`)
 - [x] M5 chat: 5 messages per 10 s (429), AI moderation (422), fallback word list if the LLM is down
       (`server/chat.js`, `server/moderation.js`, `server/llm.js`); messages older than 7 days are deleted by a TTL index
-- [ ] M6 commentary sent as a separate message with the ball's seq, never delaying the ball;
-      "Ask": code computes the facts, the LLM only words them, refuse what the data can't answer
+- [x] M6 commentary for every ball (`server/commentary.js`): in the ball if its line is ready, else later as type "commentary" with
+      the ball's seq. "Ask the match" (`server/ask.js`, `server/queries.js`): the AI only picks allowed queries, code counts and
+      writes the answer, and refuses what the data can't answer
 - [ ] M7 loading, empty, error and reconnecting states; keyboard and screen reader basics
 - [ ] README.md, ARCHITECTURE.md, load test on the live link
 - [ ] Bonus (+30, any one working live): PWA offline scorecard looks cheapest

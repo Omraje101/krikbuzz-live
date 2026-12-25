@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { get } from './api.js';
 import { connectToMatch } from './connection.js';
-import { addBall, announcement, mergeMessages } from './match.js';
+import { addBall, addCommentary, announcement, mergeMessages } from './match.js';
 
 /** Connects to a match and gives the page everything it needs to draw. */
 export function useMatch(matchId) {
@@ -60,6 +60,7 @@ export function useMatch(matchId) {
       onLeaderboard: setBoard,
       onChat: addMessage,
       onChatRemoved: removeMessage,
+      onCommentary: (line) => setBalls((old) => addCommentary(old, line)),
       onReset: () => setBalls([]),
       onBall: (ball, { replayed }) => {
         setBalls((old) => addBall(old, ball));
