@@ -78,6 +78,12 @@ test('reconnect replays missed balls, even when the database is slow', async () 
   } finally { await app.close(); }
 });
 
+test('quiet connections stay open longer than a proxy keeps them', async () => {
+  const app = await start(await newStore());
+  assert.ok(app.server.keepAliveTimeout >= 100_000 && app.server.headersTimeout > app.server.keepAliveTimeout);
+  await app.close();
+});
+
 test('fans who connect get missed balls from memory, without a database query each', async () => {
   const store = await newStore();
   let app = await start(store);

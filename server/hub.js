@@ -25,6 +25,7 @@ export class Hub {
 
   attach(server) {
     server.on('upgrade', (req, socket, head) => {
+      socket.on('error', () => {}); // a fan who disconnects at this moment must not crash the server
       const reject = (status) => socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\n\r\n`);
       let url;
       try { url = new URL(req.url, 'http://localhost'); } catch { return reject('400 Bad Request'); }

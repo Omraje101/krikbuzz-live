@@ -112,6 +112,10 @@ export async function createServer({
   });
 
   const server = http.createServer(app);
+  // Render's proxy keeps connections open and uses them again. Node closes a quiet one after 5 seconds by default, and if
+  // the proxy uses it at that same moment, the fan gets an error (we saw HTTP 520). So let the proxy be the first to close.
+  server.keepAliveTimeout = 120_000;
+  server.headersTimeout = 125_000; // must be longer than the line above
   hub.attach(server);
   await step('last ball', () => Promise.all([simulator.load(), friendly.load()]));
 
