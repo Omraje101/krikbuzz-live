@@ -41,6 +41,8 @@ India AI Open Round 2, Full Stack Developer (Build level). Full brief: `docs/BRI
 - Before listening, only: connect to MongoDB, indexes, admin account, last ball (`server/startup.js`: 30 s for each step, 60 s in all,
   then it exits so Render starts it again). Loading old balls and catching up on scoring happen after listening.
   Every MongoDB command has a 10 s limit. The driver's default is to wait forever, which can hang a start.
+  This was not the cause of the failed deploy of 6c79a1e: Render took almost 12 minutes to run `npm start`, the app listened
+  10 seconds later, and why the health check still failed for the next 3 minutes is unknown.
 - All AI calls go through `server/llm.js`: `gemini-3.1-flash-lite` first (about 1 s), `gemini-3.5-flash-lite` as backup.
   Our own daily limit is 450 calls, at most 250 for chat. It is a guess: the real free limits are only shown in AI Studio.
 - Chat order: login, length, rate limit, word list, AI (2.5 s at most), save, send. If the AI fails, the word list decides.
