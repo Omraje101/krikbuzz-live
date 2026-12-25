@@ -63,7 +63,8 @@ India AI Open Round 2, Full Stack Developer (Build level). Full brief: `docs/BRI
   `summaries`. All four lines must pass the check, or the template is used ("by" says which). A template is not stored, so it can still improve.
 - "The last N overs" are the last N x 6 legal balls with the wides and no-balls between them. Partnership runs include extras.
 - Phone: status, score and tabs stay on screen, one view under them; hidden views stay on the page, so typed text is kept. From 52rem: columns.
-- Voice: the browser's own speech recognition, only into the text box, never sent by itself.
+- Voice: the browser's own speech recognition, only into the text box, never sent by itself. On Om's phone it works in the browser tab, not in the
+  installed app (cause unknown), so there every failure says to use the browser. It never ends without a message (15 s at most).
 - Ask: the AI never sees the score and never writes a number or a word of the answer. The over number is read from the question by code.
 
 ## Status
@@ -82,8 +83,11 @@ India AI Open Round 2, Full Stack Developer (Build level). Full brief: `docs/BRI
 - [x] M7 loading, empty, error, reconnecting and offline states on every tab; keyboard, contrast, reduced motion, 360px
 - [x] G2 innings summary with 3 highlights (`server/summary.js`)
 - [x] Bonus: PWA with offline scorecard. Also voice "Ask the match" (`client/src/speech.js`)
-- [ ] ARCHITECTURE.md; the "What I checked or changed" column in README.md
+- [x] ARCHITECTURE.md, contract test (`scripts/contract-test.js`, also part of `npm test`)
+- [ ] In README.md, for Om: the "What I checked or changed" column and the test logins
+- **No new features from 25 Dec 2026 on.** Only documents, checks and small fixes. Not built: G1 (Redis), push notifications.
+- `docs/WALKTHROUGH.md` is only on this computer (ignored by git).
 
 ## Commands
-`npm run dev` · `npm run dev:client` · `npm run build` · `npm run check-db` · `npm test` · `npm run load-test -- <live link>`
+`npm run dev` · `npm run dev:client` · `npm run build` · `npm run check-db` · `npm test` · `npm run load-test -- <live link>` · `npm run contract-test -- <live link> --clean krikbuzz`
 Without `MONGODB_URI` the server runs in memory.

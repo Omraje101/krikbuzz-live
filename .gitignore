@@ -4,3 +4,4 @@ client/dist/
 .env.*
 !.env.example
 docs/BRIEF.md
+docs/WALKTHROUGH.md

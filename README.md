@@ -1,10 +1,48 @@
 # Krikbuzz Live
 
-**Live:** https://krikbuzz-live-b0zg.onrender.com
+**Live: https://krikbuzz-live-b0zg.onrender.com** (free hosting: if it has been asleep, the first visit can take a minute)
 
-A live cricket match centre. One Node service serves the web page, the API and the WebSocket at `/ws`.
+A live cricket match centre for the phone. A simulated match is always on, with a new ball every 2.5 seconds. Fans see the score, the feed with AI
+commentary and the full scorecard, guess the runs of the next over, chat, and ask questions about the match. The teams and players are invented.
+
+How it works inside: [ARCHITECTURE.md](ARCHITECTURE.md)
+
+## Try it in 5 minutes
+
+1. Open the link. **Live** shows the score and every ball.
+2. Turn the network off for 20 seconds, then on. No ball is missing.
+3. Sign up (any email, it is not checked) and guess an over in **Predict**. Points come when that over ends.
+4. Write in **Chat** from two browsers. Send six messages quickly, or an insult.
+5. In **Ask**, try "Who is the top scorer?", "What is the partnership?" and "Will it rain tomorrow?".
+
+### Test logins
+
+| Role | Email | Password |
+|---|---|---|
+| Admin (can start the match "Friendly") | To be filled in | To be filled in |
+| Fan | To be filled in | To be filled in |
+
+## What is built
+
+| Part | Status | Where |
+|---|---|---|
+| M1 Auth and roles | Done | `server/auth.js` |
+| M2 Live feed and scoreboard | Done. History goes back 3 matches, about 30 minutes | `server/engine.js`, `simulator.js`, `scorecard.js` |
+| M3 Realtime and reconnect | Done. Live tests with 50 fans: slowest ball under 0.3 s in the last three runs | `server/hub.js` |
+| M4 Predictions and leaderboard | Done | `server/predictions.js` |
+| M5 Chat, rate limit, AI moderation | Done | `server/chat.js`, `moderation.js` |
+| M6 (a) AI commentary | Done. The lines for all 1,442 balls are written once in the background. Until a ball's line exists, the ball is shown without one. A line that fails the checks twice is replaced by a template | `server/commentary.js` |
+| M6 (b) Ask the match | Done | `server/ask.js`, `queries.js` |
+| M7 Phone layout, states, keyboard, screen reader basics | Done. Checked by script and by eye, not with a real screen reader | `client/src/` |
+| G1 Two instances with Redis | **Not built.** The plan is in ARCHITECTURE.md | |
+| G2 AI innings summary with 3 highlights | Done | `server/summary.js` |
+| Bonus: PWA, scorecard offline | Done. Tested in Chrome on a computer | `client/public/sw.js` |
+| Bonus: voice "Ask the match" | Partly: works in the browser, not in the installed app (see below) | `client/src/speech.js` |
+| Bonus: push notifications for wickets | **Not built** | |
 
 ## Run it
+
+Needs Node 22 or newer.
 
 ```
 npm install
@@ -12,32 +50,50 @@ npm run build     # builds the page into client/dist
 npm start         # http://localhost:4000
 ```
 
-Copy `.env.example` to `.env` to use MongoDB. Use a different `MONGODB_DB` on a laptop and on the live server.
-Without `MONGODB_URI` the server keeps balls in memory and loses them on restart.
-Run `npm run build` before `npm start`: the server checks for `client/dist` once, when it starts.
+It also runs without any settings: then data is only in memory and there is no AI. To set it up, copy `.env.example` to `.env`:
 
-While working on the page, use two terminals: `npm run dev` (server) and `npm run dev:client`
-(page on http://localhost:5173, with `/api` and `/ws` passed to port 4000).
+| Variable | What it is for | Without it |
+|---|---|---|
+| `MONGODB_URI` | MongoDB connection string | Data in memory, lost on restart. Required in production |
+| `MONGODB_DB` | Database name. Use another one on a laptop than on the live server | Required together with `MONGODB_URI` |
+| `JWT_SECRET` | Signs the logins | A random one: a restart logs everyone out. Required in production |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | The one admin, made at the first start. Changing the password here later does not change the account | No admin |
+| `GEMINI_API_KEY` | Google AI Studio, free tier | Chat uses the word list, Ask uses keywords, no new commentary or summaries |
+| `PORT` | | 4000 |
 
-Without `GEMINI_API_KEY` chat still works, but only the word list checks messages, Ask uses keywords, and no new commentary or innings summary is written.
-With a key, chat messages and questions (never names or emails) go to Google's free tier, which may use them to improve its products.
-
-## Offline, install and voice
-
-After one visit the page opens without internet and shows the last scorecard, with the time of its last update. When the internet is back it
-catches up by itself. `client/public/sw.js` keeps the page's own files, `client/src/device.js` keeps the scorecard. Logins, chat, predictions
-and Ask are never kept by either. "Install app" shows only in browsers that support it (Chrome and Edge do). On an iPhone, use Share, Add to Home Screen.
-
-The microphone in "Ask the match" shows only where the browser has speech recognition. The browser's maker turns the sound into text
-(Chrome sends it to Google). Our server only gets the text, after the fan has checked it and tapped Ask.
+While working on the page, use two terminals: `npm run dev` (server) and `npm run dev:client` (page on http://localhost:5173).
+Run `npm run build` before `npm start`: the server looks for `client/dist` once, when it starts.
 
 ## Check it
 
 ```
-npm test
-npm run check-db              # can we reach MongoDB, and does it refuse duplicate balls?
-npm run load-test -- <link>   # 50 fans for 30 seconds, every ball to everyone within 1 second
+npm test                          # everything, in memory, no internet needed
+npm run contract-test -- <link>   # every endpoint and field of the task, about a minute
+npm run load-test -- <link>       # 50 fans for 30 seconds, every ball to everyone within 1 second
+npm run check-db                  # can we reach MongoDB, and does it refuse duplicate balls?
 ```
+
+The contract test signs up one fan and sends four chat messages. With `--clean <database>` and `MONGODB_URI` it deletes exactly those afterwards.
+
+## Where voice works
+
+The microphone in Ask puts your words in the text box. You check them and tap Ask.
+
+- **Works:** on a phone, in a normal browser tab.
+- **Does not work:** in the installed app on the same phone. Speech ends there without a result. We don't know why. The app now says so and points to the browser.
+- **No button:** in browsers without speech recognition, and in the installed app once the browser says speech is not allowed there.
+- **Not tested:** iPhone, and other browsers with a real voice.
+
+The browser's maker turns the sound into text (Chrome sends it to Google). Our server only gets the text.
+
+## Known limits
+
+- The demo repeats five fixed matches, and their seeds are in this repository. So the next over can be worked out in advance. There are no prizes.
+- One small free server. It was tested with 50 fans, not with thousands.
+- Limits for login, chat and Ask are kept in memory, so a restart forgets them. Signing up has no limit, and emails are not verified.
+- With `GEMINI_API_KEY`, chat messages and questions go to Google's free tier (never names or emails). Google may use them to improve its products.
+- Moderation is not perfect. If the AI is slow, a bad message can be visible for some seconds before it is removed.
+- Install: the "Install app" button shows only where the browser supports it. On an iPhone use Share, Add to Home Screen.
 
 ## How AI was used
 
@@ -60,4 +116,6 @@ npm run load-test -- <link>   # 50 fans for 30 seconds, every ball to everyone w
 | Offline app (`client/public/`, `client/src/pwa.js`, `client/src/device.js`, `tests/pwa.test.js`), also tested in Chrome with the network off and with an update from one version to the next | Claude Code, icons included | To be filled in | The server used to answer a missing script with the page itself, which a browser could have kept as a broken script. It gives 404 now |
 | Tabs, desktop columns, checks of every state (`MatchView.jsx`, `Tabs.jsx`) | Claude Code | To be filled in | The status line kept saying "Reconnecting" after the phone went offline |
 | New Ask queries and innings summary (`server/queries.js`, `server/summary.js`, `tests/summary.test.js`) | Claude Code. The summary lines are written by Gemini and checked by code | To be filled in | Nothing found in testing |
-| Voice questions (`client/src/speech.js`) | Claude Code | To be filled in | Tested with a pretend microphone only |
+| Voice questions (`client/src/speech.js`, `tests/client.test.js`) | Claude Code | To be filled in | On a real phone it worked in the browser tab but ended silently in the installed app. Now every failure is explained there. Why the installed app gets no result is not known |
+| Contract test (`scripts/contract-test.js`, `tests/contract.test.js`) | Claude Code | To be filled in | Nothing found in testing |
+| `ARCHITECTURE.md` and the rest of this README | Claude Code | To be filled in | Nothing |
