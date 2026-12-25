@@ -16,15 +16,18 @@ export default function Predict({ matchId, ball, over, board, session, onLogin, 
   useEffect(() => {
     if (!token) return;
     let current = true; // false once this answer is out of date
-    get(`/api/matches/${matchId}/predictions/me`, token).then(
-      (data) => { if (current) { setMine(data); setLoadError(''); } },
-      (err) => {
-        if (!current) return;
-        if (err.status === 401) onLoggedOut();
-        else setLoadError(err.message);
-      },
-    );
-    return () => { current = false; };
+    // Everyone gets the new leaderboard in the same instant, so spread the next requests over 1.5 seconds.
+    const timer = setTimeout(() => {
+      get(`/api/matches/${matchId}/predictions/me`, token).then(
+        (data) => { if (current) { setMine(data); setLoadError(''); } },
+        (err) => {
+          if (!current) return;
+          if (err.status === 401) onLoggedOut();
+          else setLoadError(err.message);
+        },
+      );
+    }, mine ? Math.random() * 1500 : 0);
+    return () => { current = false; clearTimeout(timer); };
   }, [matchId, token, board]);
 
   const next = nextOver(ball);

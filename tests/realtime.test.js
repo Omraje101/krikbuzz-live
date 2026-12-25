@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { WebSocket } from 'ws';
+import { Hub } from '../server/hub.js';
 import { createServer } from '../server/app.js';
 import { playMatch } from '../server/engine.js';
 import { Simulator } from '../server/simulator.js';
@@ -14,8 +15,8 @@ const uri = process.env.MONGODB_URI;
 const dbName = () => 'test_' + randomUUID().slice(0, 8);
 const newStore = () => (uri ? mongoStore(uri, dbName()) : memoryStore());
 
-async function start(store, intervalMs = 40) {
-  const app = await createServer({ store, intervalMs });
+async function start(store, options) {
+  const app = await createServer({ store, intervalMs: 40, ...options });
   await new Promise((r) => app.server.listen(0, r));
   const { port } = app.server.address();
   return { ...app, http: `http://localhost:${port}`, ws: `ws://localhost:${port}/ws?matchId=demo` };
@@ -62,7 +63,7 @@ test('reconnect replays missed balls, even when the database is slow', async () 
   const store = await newStore();
   const app = await start({ ...store, ballsSince: async (...a) => {
     const r = await store.ballsSince(...a); await sleep(300); return r; // balls are bowled meanwhile
-  } });
+  } }, { remember: 1 }); // almost no memory, so the replay has to come from the database
   try {
     const first = fan(app.ws + '&since=0');
     await sleep(900);
@@ -74,6 +75,28 @@ test('reconnect replays missed balls, even when the database is slow', async () 
     assert.equal(again.balls[0].seq, last + 1);
     assertNoGaps(again.seqs());
     assert.ok(again.balls.length > 12);
+  } finally { await app.close(); }
+});
+
+test('fans who connect get missed balls from memory, without a database query each', async () => {
+  const store = await newStore();
+  let app = await start(store);
+  await sleep(600);
+  await app.close();
+  let queries = 0;
+  app = await start({ ...store, ballsSince: (...a) => { queries++; return store.ballsSince(...a); } });
+  try {
+    const atStart = queries;
+    await sleep(300);
+    const fans = [0, 0, 5, 9].map((since) => fan(app.ws + `&since=${since}`));
+    await sleep(300);
+    for (const [i, f] of fans.entries()) {
+      assert.equal(f.seqs()[0], [1, 1, 6, 10][i]); // from before the restart
+      assertNoGaps(f.seqs());
+    }
+    const { balls } = await (await fetch(`${app.http}/api/matches/demo/balls?since=0`)).json();
+    assert.deepEqual(balls.slice(0, 12), (await store.ballsSince('demo', 0)).slice(0, 12)); // same as the database
+    assert.equal(queries, atStart);
   } finally { await app.close(); }
 });
 
@@ -151,4 +174,19 @@ test('an old last ball without a seed is finished as seed 2, whatever its loop',
     await sim.tick();
     assert.equal(sim.last.seed, SEEDS[loop % 5]);
   }
+});
+
+test('the memory never holds a ball twice, and forgets the oldest', async () => {
+  const store = memoryStore();
+  for (const seq of [1, 2, 3]) await store.insertBall({ matchId: 'demo', seq });
+  const hub = new Hub({ store, hasMatch: () => true, remember: 3 });
+  const seqs = (since) => hub.missedFromMemory('demo', since)?.map(([ball]) => ball.seq) ?? null;
+  assert.equal(seqs(0), null); // nothing loaded yet
+  await hub.load('demo', 2); // ball 3 was saved by another server meanwhile
+  hub.publish({ matchId: 'demo', seq: 3 });
+  assert.deepEqual(seqs(0), [1, 2, 3]);
+  hub.publish({ matchId: 'demo', seq: 4 });
+  assert.equal(seqs(0), null); // ball 1 is gone: ask the database
+  assert.deepEqual([seqs(1), seqs(3), seqs(4), seqs(9)], [[2, 3, 4], [4], [], []]);
+  hub.close();
 });

@@ -1,8 +1,13 @@
 import { MongoClient } from 'mongodb';
 
 export async function mongoStore(uri, dbName) {
-  const client = new MongoClient(uri, { serverSelectionTimeoutMS: 8000 });
-  await client.connect();
+  // Opening an encrypted connection is slow work for a small server. So open ten at the start and stay at ten,
+  // instead of the default of up to 100 whenever many fans arrive together.
+  const client = new MongoClient(uri, { serverSelectionTimeoutMS: 8000, minPoolSize: 10, maxPoolSize: 10 });
+  // Balls are saved on their own connection, so a save never queues behind fans' requests.
+  const ballClient = new MongoClient(uri, { serverSelectionTimeoutMS: 8000, minPoolSize: 1, maxPoolSize: 1 });
+  await Promise.all([client.connect(), ballClient.connect()]);
+  const ballWrites = ballClient.db(dbName).collection('balls');
   const balls = client.db(dbName).collection('balls');
   const users = client.db(dbName).collection('users');
   const predictions = client.db(dbName).collection('predictions');
@@ -30,7 +35,7 @@ export async function mongoStore(uri, dbName) {
   }
 
   return {
-    insertBall: (ball) => insert(balls, ball),
+    insertBall: (ball) => insert(ballWrites, ball),
     ballsSince: (matchId, seq) =>
       balls.find({ matchId, seq: { $gt: seq } }, { projection: { _id: 0 } }).sort({ seq: 1 }).toArray(),
     lastBall: (matchId) =>
@@ -69,6 +74,6 @@ export async function mongoStore(uri, dbName) {
         { $limit: 100 },
         { $project: { _id: 0, userId: '$_id', name: 1, points: 1, correct: 1, predictions: 1 } },
       ]).toArray(),
-    close: () => client.close(),
+    close: () => Promise.all([client.close(), ballClient.close()]),
   };
 }

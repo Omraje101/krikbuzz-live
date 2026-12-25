@@ -1,12 +1,15 @@
 import { WebSocketServer, WebSocket } from 'ws';
 
 const MAX_BUFFER = 1_000_000; // bytes waiting for one slow fan before we drop them
+const REMEMBER = 800;         // balls kept in memory per match: a bit more than the 3 loops kept in the database
 
 /** Sends every ball to every connected fan of a match, and replays missed balls first. */
 export class Hub {
-  constructor({ store, hasMatch }) {
+  constructor({ store, hasMatch, remember = REMEMBER }) {
     this.store = store;
     this.hasMatch = hasMatch;
+    this.remember = remember;
+    this.recent = new Map(); // matchId -> [[ball, text]], oldest first, without gaps
     this.rooms = new Map(); // matchId -> Set of fans
     this.wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
     // Ping everyone; drop connections that did not answer the previous ping.
@@ -34,6 +37,23 @@ export class Hub {
     });
   }
 
+  /** Fill the memory once at startup. */
+  async load(matchId, lastSeq) {
+    const balls = await this.store.ballsSince(matchId, Math.max(0, lastSeq - this.remember));
+    this.recent.set(matchId, balls.map((ball) => [ball, JSON.stringify(ball)]));
+  }
+
+  /**
+   * Every ball after "since" as [ball, text], or null if memory does not reach back that far.
+   * Fifty fans connecting at once used to mean fifty database queries, which froze our small server.
+   */
+  missedFromMemory(matchId, since) {
+    const recent = this.recent.get(matchId) ?? [];
+    const first = recent[0]?.[0].seq;
+    if (first === undefined || since < first - 1) return null;
+    return recent.slice(Math.max(0, since - first + 1)); // seq has no gaps, so we can jump to the place
+  }
+
   async join(ws, matchId, since) {
     const fan = { ws, lastSeq: since ?? 0, waiting: since === null ? null : [] };
     ws.alive = true;
@@ -46,11 +66,20 @@ export class Hub {
 
     if (since === null) return; // new fan, live balls only
 
+    // The usual case. No waiting in here, so no ball can be bowled between "missed" and "live".
+    const missed = this.missedFromMemory(matchId, since);
+    if (missed) {
+      fan.waiting = null;
+      for (const [ball, text] of missed) this.send(fan, ball, text);
+      return;
+    }
+
+    // Older than memory: ask the database.
     // The fan joined the room BEFORE we read the database, so a ball bowled during the
     // read lands in fan.waiting. Nothing can fall between "missed" and "live".
     try {
-      const missed = await this.store.ballsSince(matchId, since);
-      for (const ball of missed) this.send(fan, ball, JSON.stringify(ball));
+      const older = await this.store.ballsSince(matchId, since);
+      for (const ball of older) this.send(fan, ball, JSON.stringify(ball));
       for (const [ball, text] of fan.waiting) this.send(fan, ball, text);
       fan.waiting = null;
     } catch (err) {
@@ -61,6 +90,11 @@ export class Hub {
 
   publish(ball) {
     const text = JSON.stringify(ball); // once, not once per fan
+    const recent = this.recent.get(ball.matchId) ?? [];
+    this.recent.set(ball.matchId, recent);
+    // During a deploy, load() may already have read this ball from the other server.
+    if (ball.seq > (recent.at(-1)?.[0].seq ?? 0)) recent.push([ball, text]);
+    if (recent.length > this.remember) recent.shift();
     for (const fan of this.rooms.get(ball.matchId) ?? []) {
       if (fan.waiting) fan.waiting.push([ball, text]);
       else this.send(fan, ball, text);

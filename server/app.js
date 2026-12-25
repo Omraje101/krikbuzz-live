@@ -16,7 +16,7 @@ const DIST = fileURLToPath(new URL('../client/dist', import.meta.url));
 const DEMO_SEEDS = [2, 10, 16, 24, 29]; // five different matches, one per loop. Keep 2 first: see simulator.js
 
 export async function createServer({
-  store, intervalMs, seeds = DEMO_SEEDS, admin = null, trustProxy = false,
+  store, intervalMs, seeds = DEMO_SEEDS, admin = null, trustProxy = false, scoreDelayMs = 800, remember,
   jwtSecret = randomBytes(32).toString('hex'), // tests and laptops only; index.js requires a real one in production
 }) {
   if (admin) await ensureAdmin(store, admin);
@@ -24,12 +24,12 @@ export async function createServer({
 
   // Each match has its own simulator, so nothing done to one can change the other.
   const matches = new Map();
-  const hub = new Hub({ store, hasMatch: (id) => matches.has(id) });
+  const hub = new Hub({ store, hasMatch: (id) => matches.has(id), remember });
   const predictions = createPredictions({ store, matches, hub, requireAuth: auth.requireAuth });
   const publish = (ball) => {
     hub.publish(ball);
-    // After the ball has gone out, and without waiting for it, so scoring can't delay the live feed.
-    if (ball.overEnd || ball.inningsEnd) { const t = performance.now(); predictions.score(ball.matchId).then(() => store.diag?.({ kind: 'score', seq: ball.seq, ms: performance.now() - t })); }
+    // Scoring waits a moment, so its work falls between two balls and never competes with sending one.
+    if (ball.overEnd || ball.inningsEnd) setTimeout(() => predictions.score(ball.matchId), scoreDelayMs);
   };
 
   // Tells a slow database (saveMs) from a busy server (loopMs, the longest wait of the event loop since the last ball).
@@ -71,6 +71,8 @@ export async function createServer({
     if (!Number.isSafeInteger(since) || since < 0) {
       return res.status(400).json({ error: 'since must be a whole number, 0 or more' });
     }
+    const missed = hub.missedFromMemory(req.params.id, since);
+    if (missed) return res.type('json').send(`{"balls":[${missed.map(([, text]) => text).join(',')}]}`); // the text is ready-made
     res.json({ balls: await store.ballsSince(req.params.id, since) });
   });
 
@@ -102,6 +104,7 @@ export async function createServer({
   const server = http.createServer(app);
   hub.attach(server);
   await Promise.all([simulator.load(), friendly.load()]);
+  await Promise.all([hub.load('demo', simulator.last?.seq ?? 0), hub.load('friendly', friendly.last?.seq ?? 0)]);
   // Score what a crash or restart missed, before a new ball can delete an old loop.
   await Promise.all([predictions.score('demo'), predictions.score('friendly')]);
   simulator.run();

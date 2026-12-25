@@ -92,13 +92,21 @@ export class Simulator {
       const saved = performance.now();
       this.advance(ball);
       this.onTiming({ seq: ball.seq, index: ball.index, saveMs: Math.round(saved - start), publishMs: Math.round(performance.now() - saved) });
-      if (ball.index === 0) await this.store.deleteLoopsBefore(this.matchId, ball.loop - KEEP_LOOPS + 1);
+      if (ball.index === 0) this.deleteOldLoops(ball.loop); // not awaited: the next ball must not wait for it
       return;
     }
     // Another server saved this seq first (normal for a moment during a deploy).
     // Pass on what it saved instead of bowling a different ball.
     for (const missed of await this.store.ballsSince(this.matchId, ball.seq - 1)) {
       this.advance(missed);
+    }
+  }
+
+  async deleteOldLoops(loop) {
+    try {
+      await this.store.deleteLoopsBefore(this.matchId, loop - KEEP_LOOPS + 1);
+    } catch (err) {
+      console.error('deleting old balls failed, will be tried again after the next match:', err.message);
     }
   }
 

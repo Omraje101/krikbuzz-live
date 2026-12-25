@@ -11,7 +11,7 @@ import { memoryStore } from '../server/store/memory.js';
 const jwtSecret = 'test-secret-for-unit-tests-only-0123456789';
 
 async function start(store = memoryStore()) {
-  const app = await createServer({ store, intervalMs: 1e8, jwtSecret });
+  const app = await createServer({ store, intervalMs: 1e8, jwtSecret, scoreDelayMs: 0 });
   await new Promise((r) => app.server.listen(0, r));
   const base = `http://localhost:${app.server.address().port}`;
   const call = async (method, path, { token, body } = {}) => {
