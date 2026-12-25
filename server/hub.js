@@ -10,6 +10,7 @@ export class Hub {
     this.hasMatch = hasMatch;
     this.remember = remember;
     this.recent = new Map(); // matchId -> [[ball, text]], oldest first, without gaps
+    this.loaded = new Set(); // matches whose older balls are in memory
     this.rooms = new Map(); // matchId -> Set of fans
     this.wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
     // Ping everyone; drop connections that did not answer the previous ping.
@@ -45,6 +46,7 @@ export class Hub {
     const firstLive = live[0]?.[0].seq ?? Infinity;
     const older = balls.filter((ball) => ball.seq < firstLive).map((ball) => [ball, JSON.stringify(ball)]);
     this.recent.set(matchId, [...older, ...live]);
+    this.loaded.add(matchId);
   }
 
   /**
@@ -56,6 +58,26 @@ export class Hub {
     const first = recent[0]?.[0].seq;
     if (first === undefined || since < first - 1) return null;
     return recent.slice(Math.max(0, since - first + 1)); // seq has no gaps, so we can jump to the place
+  }
+
+  /** Every ball in memory, oldest first, or null before load() is done. */
+  ballsInMemory(matchId) {
+    return this.loaded.has(matchId) ? this.recent.get(matchId).map(([ball]) => ball) : null;
+  }
+
+  /** The newest ball in memory that passes the test. */
+  lastBallWhere(matchId, test) {
+    return this.recent.get(matchId)?.findLast(([ball]) => test(ball))?.[0];
+  }
+
+  /** Puts a late line into the ball, so replays have it, and tells the fans if the ball can still be on their screen. */
+  addCommentary(matchId, seq, line, tellFans) {
+    const entry = this.recent.get(matchId)?.find(([ball]) => ball.seq === seq);
+    if (entry) {
+      entry[0] = { ...entry[0], ...line };
+      entry[1] = JSON.stringify(entry[0]);
+    }
+    if (tellFans) this.broadcast(matchId, { type: 'commentary', matchId, seq, ...line });
   }
 
   async join(ws, matchId, since) {

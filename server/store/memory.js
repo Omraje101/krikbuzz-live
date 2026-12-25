@@ -5,6 +5,7 @@ export function memoryStore() {
   const predictions = [];
   const messages = [];
   const aiCalls = [];
+  const commentary = new Map();
   const sameOver = (a, b) => a.matchId === b.matchId && a.loop === b.loop && a.innings === b.innings && a.over === b.over;
   return {
     async insertBall(ball) {
@@ -66,6 +67,9 @@ export function memoryStore() {
       if (i >= 0) messages.splice(i, 1);
     },
     async lastMessages(matchId, limit) { return messages.filter((m) => m.matchId === matchId).slice(-limit); },
+    async allCommentary() { return [...commentary.values()]; },
+    async saveCommentary(lines) { for (const l of lines) commentary.set(`${l.seed}:${l.index}`, { ...l }); },
+    async addCommentary(matchId, seq, line) { Object.assign(balls.find((b) => b.matchId === matchId && b.seq === seq) ?? {}, line); },
     async countAiCall(day, model, call) { aiCalls.push({ day, model, call }); },
     async aiUsage(day) {
       const models = [...new Set(aiCalls.filter((c) => c.day === day).map((c) => c.model))];

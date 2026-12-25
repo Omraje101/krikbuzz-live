@@ -71,7 +71,7 @@ export function createLlm({ apiKey, store = null, fetch = globalThis.fetch, now 
   const limits = createLimits({ store, now });
 
   /** One call to one model. Returns the JSON answer, or throws. Error messages never contain the data. */
-  async function callModel(model, signal, { job, system, data, schema, maxTokens = 100, isValid = () => true }) {
+  async function callModel(model, signal, { job, system, data, schema, maxTokens = 100, temperature = 0, isValid = () => true }) {
     if (!limits.take(model, job)) throw new Error('AI limit reached');
     let res, body;
     try {
@@ -83,7 +83,7 @@ export function createLlm({ apiKey, store = null, fetch = globalThis.fetch, now 
           systemInstruction: { parts: [{ text: system }] },
           contents: [{ role: 'user', parts: [{ text: JSON.stringify(data) }] }],
           generationConfig: {
-            temperature: 0, maxOutputTokens: maxTokens, thinkingConfig: { thinkingLevel: 'minimal' },
+            temperature, maxOutputTokens: maxTokens, thinkingConfig: { thinkingLevel: 'minimal' },
             responseMimeType: 'application/json', responseJsonSchema: schema,
           },
         }),
