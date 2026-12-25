@@ -1,0 +1,50 @@
+# Krikbuzz Live
+
+India AI Open Round 2, Full Stack Developer (Build level). Full brief: `docs/BRIEF.md`.
+**Aim to submit by 26 Dec 2026, 11:59 PM IST** (the rules page says 26, the dashboard says 27).
+
+## How to work with me
+- I must explain every line in a camera-on walkthrough worth 50%. Prefer simple code over clever code.
+- One feature at a time: explain the plan, build it with tests, then ask me 3 walkthrough-style questions.
+- Stop after each feature so I can read it, run it and commit it. Never backdate commits.
+- Never put secrets in the repo. Keep endpoint paths and field names exactly as in the brief.
+- Log real AI usage in README.md as we go: what AI wrote, what I checked or changed, what broke.
+
+- End every task with a REPORT block I can paste elsewhere: files changed, test results (real output),
+  what is not working or not verified, and questions for me.
+
+## Everything must be free (hard rule)
+- Never add a service, plan or library that needs payment or a card. Ask before adding any new service.
+- Hosting: ONE Render free web service, kept awake by a free uptime monitor calling `/api/health`.
+  All free services in the Render workspace share 750 hours a month, so run nothing else there.
+- Database: MongoDB Atlas free cluster. Not Render Postgres (free ones expire after 30 days).
+- LLM: Gemini Flash-Lite free tier first, Groq free tier as fallback, billing never enabled. Look up the
+  current model names and limits before coding. Any LLM failure or quota error must leave the app working.
+- The link must stay up until 31 Jan 2027.
+
+## Decisions
+- **One Node service serves the React build, the API and /ws.** Their tests use one live link for all three.
+- Ball order is: save, then publish. `{matchId, seq}` is unique in MongoDB.
+- Reconnect: the fan joins the room first, live balls wait, missed balls are sent, then the waiting ones.
+- `since` returns the last 3 loops only (about 30 minutes), so free storage does not fill up.
+- `over` in ball data is 1-based; `label` is cricket style ("4.2" is over 5, ball 2).
+- The demo replays ONE fixed match (seed 2). `seq` keeps rising; `loop` counts replays; `index` is the place in the script.
+- So AI commentary is needed only once per `index`: generate in batches (one over per call), store, reuse
+  every loop. This gives real AI commentary on every ball within free LLM limits.
+
+## Status
+- [x] Scoring engine, simulator, WebSocket hub, replay, MongoDB store, GET health/matches/balls
+- [ ] React scoreboard and feed (mobile-first, in `client/`, built to `client/dist`), then deploy
+- [ ] M1 signup/login, fan and admin roles, admin-only POST /simulate
+- [ ] M4 predictions: unique on match + loop + innings + over + user; open until that over's first ball;
+      10 for the right bucket, 3 for the one beside it; live leaderboard
+- [ ] M5 chat: 5 messages per 10 s (429), AI moderation (422), fallback word list if the LLM is down
+- [ ] M6 commentary sent as a separate message with the ball's seq, never delaying the ball;
+      "Ask": code computes the facts, the LLM only words them, refuse what the data can't answer
+- [ ] M7 loading, empty, error and reconnecting states; keyboard and screen reader basics
+- [ ] README.md, ARCHITECTURE.md, load test on the live link
+- [ ] Bonus (+30, any one working live): PWA offline scorecard looks cheapest
+
+## Commands
+`npm run dev` · `npm test` · `npm run load-test -- <live link>`
+Without `MONGODB_URI` the server runs in memory.
