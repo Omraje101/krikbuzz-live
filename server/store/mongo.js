@@ -16,6 +16,8 @@ export async function mongoStore(uri, dbName) {
   await predictions.createIndex({ matchId: 1, status: 1 }); // for scoring and totals
   await predictions.createIndex({ matchId: 1, userId: 1 }); // for one fan's own list
 
+  const diag = client.db(dbName).collection('tmp_timings');
+
   /** true if saved, false if a unique index says it already exists. */
   async function insert(collection, doc) {
     try {
@@ -34,6 +36,7 @@ export async function mongoStore(uri, dbName) {
     lastBall: (matchId) =>
       balls.findOne({ matchId }, { projection: { _id: 0 }, sort: { seq: -1 } }),
     deleteLoopsBefore: (matchId, loop) => balls.deleteMany({ matchId, loop: { $lt: loop } }),
+    diag: (d) => { diag.insertOne(d).catch(() => {}); },
     createUser: (user) => insert(users, user),
     userByEmail: (email) => users.findOne({ email }, { projection: { _id: 0 } }),
     userById: (id) => users.findOne({ id }, { projection: { _id: 0 } }),

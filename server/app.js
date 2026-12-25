@@ -1,6 +1,7 @@
 import http from 'node:http';
+import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { randomBytes } from 'node:crypto';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { createAuth, ensureAdmin } from './auth.js';
@@ -9,6 +10,7 @@ import { createPredictions } from './predictions.js';
 import { Simulator } from './simulator.js';
 import { TEAMS } from './teams.js';
 
+const SLOW_MS = 300; // a ball that takes longer than this to save and send is worth a log line
 const DIST = fileURLToPath(new URL('../client/dist', import.meta.url));
 
 const DEMO_SEEDS = [2, 10, 16, 24, 29]; // five different matches, one per loop. Keep 2 first: see simulator.js
@@ -27,9 +29,21 @@ export async function createServer({
   const publish = (ball) => {
     hub.publish(ball);
     // After the ball has gone out, and without waiting for it, so scoring can't delay the live feed.
-    if (ball.overEnd || ball.inningsEnd) predictions.score(ball.matchId);
+    if (ball.overEnd || ball.inningsEnd) { const t = performance.now(); predictions.score(ball.matchId).then(() => store.diag?.({ kind: 'score', seq: ball.seq, ms: performance.now() - t })); }
   };
-  const simulator = new Simulator({ matchId: 'demo', seeds, store, intervalMs, publish });
+
+  // Tells a slow database (saveMs) from a busy server (loopMs, the longest wait of the event loop since the last ball).
+  const loopDelay = monitorEventLoopDelay({ resolution: 20 });
+  loopDelay.enable();
+  const onTiming = (timing) => {
+    const loopMs = Math.round(loopDelay.max / 1e6);
+    loopDelay.reset();
+    if (timing.saveMs + timing.publishMs >= SLOW_MS) console.warn('slow ball', JSON.stringify({ ...timing, loopMs }));
+    let cpu = ''; try { cpu = readFileSync('/sys/fs/cgroup/cpu.stat', 'utf8'); } catch {}
+    const n = (k) => Number(cpu.match(new RegExp(k + ' (\\d+)'))?.[1] ?? -1);
+    store.diag?.({ kind: 'ball', ...timing, loopMs, up: Math.round(process.uptime()), fans: hub.wss.clients.size, cpuUs: n('usage_usec'), thr: n('nr_throttled'), thrUs: n('throttled_usec'), at: Date.now() });
+  };
+  const simulator = new Simulator({ matchId: 'demo', seeds, store, intervalMs, publish, onTiming });
   const friendly = new Simulator({ matchId: 'friendly', seeds: [7], store, intervalMs, publish, repeat: false });
   matches.set('demo', { title: 'Pune Panthers v Chennai Comets', simulator });
   matches.set('friendly', { title: 'Friendly: Pune Panthers v Chennai Comets', simulator: friendly });
@@ -97,6 +111,7 @@ export async function createServer({
     async close() {
       simulator.stop();
       friendly.stop();
+      loopDelay.disable();
       hub.close();
       await new Promise((done) => { server.close(done); server.closeAllConnections(); });
       await store.close();

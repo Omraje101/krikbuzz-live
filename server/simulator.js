@@ -8,8 +8,8 @@ const KEEP_LOOPS = 3; // about 30 minutes of history; stops a free database from
  * Saving first means a fan can never see a ball that replay cannot find.
  */
 export class Simulator {
-  constructor({ matchId, seeds, store, publish, intervalMs = 2500, repeat = true }) {
-    Object.assign(this, { matchId, seeds, store, publish, intervalMs, repeat });
+  constructor({ matchId, seeds, store, publish, intervalMs = 2500, repeat = true, onTiming = () => {} }) {
+    Object.assign(this, { matchId, seeds, store, publish, intervalMs, repeat, onTiming });
     this.scripts = new Map(); // seed -> every ball of that match
     this.last = null;    // the last ball that was saved
     this.current = null; // the ball being saved right now, or the last one
@@ -87,8 +87,11 @@ export class Simulator {
   async tick() {
     const ball = this.nextBall();
     this.current = ball; // closes predictions for this over BEFORE anyone can see the ball
+    const start = performance.now();
     if (await this.store.insertBall(ball)) {
+      const saved = performance.now();
       this.advance(ball);
+      this.onTiming({ seq: ball.seq, index: ball.index, saveMs: Math.round(saved - start), publishMs: Math.round(performance.now() - saved) });
       if (ball.index === 0) await this.store.deleteLoopsBefore(this.matchId, ball.loop - KEEP_LOOPS + 1);
       return;
     }
