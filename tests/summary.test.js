@@ -60,7 +60,7 @@ test('wrong numbers, wrong names and invented details are rejected', () => {
     ['Pathare led the way with 43 runs from 40 balls.', /number/], ['Pathare led the way with 40 runs from 42 balls.', /number/], ['Pathare made 42 runs with 4 sixes.', /number/],
     ['Pathare made 42 runs with five fours.', /number/], ['Pathare made 42 runs, 7 more than anyone.', /number/], ['Pathare made 142 runs.', /number/], ['Pathare made a fifty with 42 runs.', /number/],
     ['Kale led the way with 42 runs.', /name/], ['Kohli led the way with 42 runs.', /main fact/], ["Mumbai's Pathare made 42 runs.", /name/], ['Pathare and Kale put on 42 runs.', /name/], ['It was Pathare with 42 runs for Mumbai.', /name/],
-    ['Pathare made 42 runs and won the game.', /invented/], ['Pathare thrilled the crowd with 42 runs.', /invented/], ['A record for Pathare with 42 runs.', /invented/],
+    ['Pathare made 42 runs and won the game.', /invented/], ['Pathare thrilled the crowd with 42 runs.', /invented/], ['A record for Pathare with 42 runs.', /invented/], ['Pathare smashed 42 runs.', /invented/], ['Pathare dominated with 42 runs.', /invented/],
     ['Pathare batted well.', /main fact/], ['Somebody made 42 runs there.', /main fact/], ['Pathare made 42 runs. He was great.', /sentence/], [undefined, /not a line/],
   ]) assert.match(lineProblem(fact, line) ?? 'accepted', why, String(line));
 });

@@ -36,7 +36,7 @@ export function factsOf(balls) {
 
 const NUMBER_WORDS = /\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|twenty|thirty|forty|fifty|hundred|half|double|triple|pair|both|dozen|several|few|many|fours|sixes|first|second|third|century|duck)\b/i;
 // Claims the facts do not make: results, records, and how the runs were scored.
-const INVENTED = /\b(won|wins?|winning|lost|loses?|losing|beat\w*|defeat\w*|victor\w*|chas\w*|defend\w*|target|record|history|career|season|crowd|fans|pitch|captain|partnership|collapse\w*|maiden|hat-?trick|fastest|slowest|massive|huge|brilliant\w*|superb\w*|death|powerplay|late|early|quick\w*|slow\w*|boundar\w*|unbeaten|not out|dismiss\w*|caught|bowled out|all out|economical\w*|expensive)\b/i;
+const INVENTED = /\b(won|wins?|winning|lost|loses?|losing|beat\w*|defeat\w*|victor\w*|chas\w*|defend\w*|target|record|history|career|season|crowd|fans|pitch|captain|partnership|collapse\w*|maiden|hat-?trick|fastest|slowest|smash\w*|slam\w*|blast\w*|hammer\w*|thrash\w*|dominat\w*|destroy\w*|massive|huge|brilliant\w*|superb\w*|death|powerplay|late|early|quick\w*|slow\w*|boundar\w*|unbeaten|not out|dismiss\w*|caught|bowled out|all out|economical\w*|expensive)\b/i;
 
 /** Returns what is wrong with a line, or null when every number and name in it belongs to this fact. */
 export function lineProblem(fact, line) {
