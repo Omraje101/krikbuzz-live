@@ -80,7 +80,7 @@ export default function Chat({ matchId, messages, error, retry, addMessage, sess
             <input id="chat-text" value={text} autoComplete="off" enterKeyHint="send" aria-invalid={tooLong} aria-describedby="chat-count"
               onChange={(e) => { setText(e.target.value); setProblem(''); }} />
             {/* aria-disabled, not disabled, so the button keeps keyboard focus while sending. */}
-            <button aria-disabled={sending || length === 0 || tooLong}>{sending ? 'Sending...' : 'Send'}</button>
+            <button aria-disabled={sending || length === 0 || tooLong}>{sending ? 'Checking...' : 'Send'}</button>
           </div>
           <p id="chat-count" className={tooLong ? 'error' : 'count'}>{length} of {MAX_LENGTH} characters{tooLong && '. Please make it shorter'}</p>
           {problem && <p className="error" role="alert">{problem}</p>}

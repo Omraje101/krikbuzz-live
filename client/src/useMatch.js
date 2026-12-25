@@ -13,6 +13,8 @@ export function useMatch(matchId) {
   const [boardError, setBoardError] = useState('');
   const [messages, setMessages] = useState(null);  // chat, oldest first, or null while loading
   const [chatError, setChatError] = useState('');
+  const liveChat = useRef([]);      // messages that came since the last (re)connect
+  const removed = useRef(new Set()); // ids of messages that were blocked late
   const connection = useRef(null);
 
   async function loadBoard() {
@@ -24,13 +26,22 @@ export function useMatch(matchId) {
     }
   }
 
-  const addMessage = (message) => setMessages((old) => mergeMessages(old, [message]));
+  const keep = (list) => list.filter((m) => !removed.current.has(m.id));
+  function addMessage(message) {
+    liveChat.current.push(message);
+    setMessages((old) => keep(mergeMessages(old, [message])));
+  }
+  function removeMessage(id) {
+    removed.current.add(id);
+    setMessages((old) => old && keep(old));
+  }
 
-  // Live messages can arrive while this is loading, so the answer is merged in, not put in their place.
+  // The history replaces what we had, because something may have been removed while we were away.
+  // Messages that arrived live while it was loading are added to it.
   async function loadChat() {
     try {
       const history = (await get(`/api/matches/${matchId}/chat`)).messages;
-      setMessages((old) => mergeMessages(old, history));
+      setMessages(keep(mergeMessages(history, liveChat.current)));
       setChatError('');
     } catch (err) {
       setChatError(err.message);
@@ -44,10 +55,11 @@ export function useMatch(matchId) {
       onMatch: setMatch,
       onStatus: (next) => {
         setStatus(next);
-        if (next === 'live') { loadBoard(); loadChat(); } // first load, and again after a reconnect: these are not replayed
+        if (next === 'live') { liveChat.current = []; loadBoard(); loadChat(); } // first load, and again after a reconnect: these are not replayed
       },
       onLeaderboard: setBoard,
       onChat: addMessage,
+      onChatRemoved: removeMessage,
       onReset: () => setBalls([]),
       onBall: (ball, { replayed }) => {
         setBalls((old) => addBall(old, ball));

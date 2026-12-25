@@ -61,6 +61,10 @@ export function memoryStore() {
       return [...totals.values()].sort((a, b) => b.points - a.points || a.name.localeCompare(b.name)).slice(0, 100);
     },
     async saveMessage(message) { messages.push(structuredClone(message)); },
+    async deleteMessage(id) {
+      const i = messages.findIndex((m) => m.id === id);
+      if (i >= 0) messages.splice(i, 1);
+    },
     async lastMessages(matchId, limit) { return messages.filter((m) => m.matchId === matchId).slice(-limit); },
     async countAiCall(day, model, call) { aiCalls.push({ day, model, call }); },
     async aiUsage(day) {

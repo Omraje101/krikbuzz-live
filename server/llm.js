@@ -3,7 +3,8 @@
 
 const M35 = 'gemini-3.5-flash-lite', M31 = 'gemini-3.1-flash-lite';
 const url = (model) => `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-const FIRST_MODEL_MS = 1500; // the first model gets this long, the backup gets the rest of the time
+const SECOND_MODEL_AFTER_MS = 1500; // Google's queue is the slow part, so ask another model instead of only waiting
+export const REFUSED = Symbol('refused'); // the answer when Google itself refuses to read the input
 const MINUTE = 60_000;
 
 // Google's free limits are 15 calls a minute and 500 a day, separately for each model. We stay below them.
@@ -66,11 +67,11 @@ export function createLimits({ store, now = Date.now }) {
   return { take, pause, load, used: () => Object.fromEntries([...usage.keys()].map((model) => [model, current(model).used])) };
 }
 
-export function createLlm({ apiKey, store = null, fetch = globalThis.fetch, now = Date.now, firstModelMs = FIRST_MODEL_MS }) {
+export function createLlm({ apiKey, store = null, fetch = globalThis.fetch, now = Date.now, secondModelAfterMs = SECOND_MODEL_AFTER_MS }) {
   const limits = createLimits({ store, now });
 
   /** One call to one model. Returns the JSON answer, or throws. Error messages never contain the data. */
-  async function callModel(model, signal, { job, system, data, schema, maxTokens = 100 }) {
+  async function callModel(model, signal, { job, system, data, schema, maxTokens = 100, isValid = () => true }) {
     if (!limits.take(model, job)) throw new Error('AI limit reached');
     let res, body;
     try {
@@ -96,29 +97,35 @@ export function createLlm({ apiKey, store = null, fetch = globalThis.fetch, now 
     const answer = body.candidates?.[0];
     // Google refuses the very worst input by itself. The caller may want to know that.
     if (body.promptFeedback?.blockReason || ['SAFETY', 'PROHIBITED_CONTENT'].includes(answer?.finishReason)) {
-      throw Object.assign(new Error('AI refused the input'), { refused: true });
+      return REFUSED;
     }
-    try {
-      return JSON.parse(answer.content.parts[0].text);
-    } catch {
-      throw new Error('AI answer was not valid JSON');
-    }
+    let json;
+    try { json = JSON.parse(answer.content.parts[0].text); } catch { throw new Error('AI answer was not valid JSON'); }
+    if (!isValid(json)) throw new Error('AI answer has the wrong shape');
+    return json;
   }
 
   /**
-   * job: ask, chat or commentary; decides the models and the limits. system: our rules. data: anything from users, sent as JSON so it stays apart from the rules.
-   * schema: the JSON shape of the answer. Returns that JSON, or throws.
-   * If the first model fails or is slow, the backup is asked.
-   * timeoutMs is the limit for both together.
+   * job: ask, chat or commentary; decides the models and the limits. system: our rules.
+   * data: anything from users, sent as JSON so it stays apart from the rules.
+   * schema: the JSON shape of the answer. isValid(answer): a last check in code.
+   * If the first model fails, or has not answered after 1.5 seconds, the second is asked too. The first valid answer wins.
    */
   async function ask({ timeoutMs, ...request }) {
-    const allTime = AbortSignal.timeout(timeoutMs);
-    const [first, backup] = JOBS[request.job].models;
+    const signal = AbortSignal.timeout(timeoutMs);
+    const [model, secondModel] = JOBS[request.job].models;
+    const first = callModel(model, signal, request);
+    if (!secondModel) return first;
+
+    const failedOrSlow = new Promise((resolve) => {
+      const timer = setTimeout(resolve, secondModelAfterMs);
+      first.then(() => clearTimeout(timer), () => { clearTimeout(timer); resolve(); });
+    }); // stays open for ever after a quick good answer, so then the second model is never asked
+    const second = failedOrSlow.then(() => callModel(secondModel, signal, request));
     try {
-      return await callModel(first, AbortSignal.any([allTime, AbortSignal.timeout(firstModelMs)]), request);
-    } catch (err) {
-      if (!backup || err.refused || allTime.aborted) throw err; // refused is an answer, and with no time left there is no point
-      return callModel(backup, allTime, request);
+      return await Promise.any([first, second]);
+    } catch (both) {
+      throw both.errors[0];
     }
   }
 

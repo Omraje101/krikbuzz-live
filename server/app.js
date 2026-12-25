@@ -19,6 +19,7 @@ const DEMO_SEEDS = [2, 10, 16, 24, 29]; // five different matches, one per loop.
 
 export async function createServer({
   store, intervalMs, seeds = DEMO_SEEDS, admin = null, trustProxy = false, scoreDelayMs = 800, remember,
+  moderate = null, // tests pass one with short waiting times
   llm = null, // without an AI, chat is moderated by the word list only
   step = (name, work) => work(), // index.js passes one that times each step and stops it if it hangs
   jwtSecret = randomBytes(32).toString('hex'), // tests and laptops only; index.js requires a real one in production
@@ -30,7 +31,7 @@ export async function createServer({
   const matches = new Map();
   const hub = new Hub({ store, hasMatch: (id) => matches.has(id), remember });
   const predictions = createPredictions({ store, matches, hub, requireAuth: auth.requireAuth });
-  const chat = createChat({ store, matches, hub, requireAuth: auth.requireAuth, isAllowed: createModerator({ llm }) });
+  const chat = createChat({ store, matches, hub, requireAuth: auth.requireAuth, moderate: moderate ?? createModerator({ llm }) });
   const publish = (ball) => {
     hub.publish(ball);
     // Scoring waits a moment, so its work falls between two balls and never competes with sending one.

@@ -22,7 +22,7 @@ export function createRateLimit({ limit = LIMIT, windowMs = WINDOW_MS, now = Dat
 // Lists what everyone may see. There is no email in it.
 const publicMessage = ({ id, userId, name, text, createdAt }) => ({ id, userId, name, text, createdAt });
 
-export function createChat({ store, matches, hub, requireAuth, isAllowed }) {
+export function createChat({ store, matches, hub, requireAuth, moderate }) {
   const router = express.Router();
   const waitFor = createRateLimit();
   const findMatch = (req, res, next) => {
@@ -40,7 +40,8 @@ export function createChat({ store, matches, hub, requireAuth, isAllowed }) {
       res.set('Retry-After', String(waitSeconds));
       return res.status(429).json({ error: `You are sending messages too fast. Try again in ${waitSeconds} second${waitSeconds === 1 ? '' : 's'}` });
     }
-    if (!(await isAllowed(text))) return res.status(422).json({ error: 'This message was blocked. Please keep the chat friendly' });
+    const { allowed, late } = await moderate(text);
+    if (!allowed) return res.status(422).json({ error: 'This message was blocked. Please keep the chat friendly' });
 
     const message = {
       id: randomUUID(), matchId: req.params.id, userId: req.user.id, name: req.user.name, text,
@@ -49,7 +50,19 @@ export function createChat({ store, matches, hub, requireAuth, isAllowed }) {
     await store.saveMessage(message);
     hub.broadcast(req.params.id, { type: 'chat', matchId: req.params.id, ...publicMessage(message) });
     res.status(201).json({ message: publicMessage(message) });
+
+    // The AI was too slow and the message is already visible. If its late answer is "block", take the message away again.
+    if (await late) await remove(message);
   });
+
+  async function remove({ id, matchId }) {
+    try {
+      await store.deleteMessage(id);
+      hub.broadcast(matchId, { type: 'chat-removed', matchId, id });
+    } catch (err) {
+      console.error('removing a blocked message failed:', err.message);
+    }
+  }
 
   router.get('/:id/chat', findMatch, async (req, res) => {
     const messages = await store.lastMessages(req.params.id, HISTORY);

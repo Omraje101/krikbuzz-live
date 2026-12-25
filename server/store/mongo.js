@@ -93,6 +93,7 @@ export async function mongoStore(uri, dbName, step = (name, work) => work()) {
       ]).toArray(),
 
     saveMessage: (message) => messages.insertOne({ ...message }),
+    deleteMessage: (id) => messages.deleteOne({ id }), // a rare event on a small collection, so no index of its own
     /** The newest messages, returned oldest first. */
     async lastMessages(matchId, limit) {
       const newest = await messages.find({ matchId }, { projection: { _id: 0 } }).sort({ createdAt: -1 }).limit(limit).toArray();
