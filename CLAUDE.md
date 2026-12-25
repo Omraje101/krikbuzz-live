@@ -38,6 +38,9 @@ India AI Open Round 2, Full Stack Developer (Build level). Full brief: `docs/BRI
 
 - Fans who connect get missed balls from memory (last 800 balls per match), not from MongoDB: 50 fans at once froze the 0.1 CPU.
   Scoring starts 0.8 s after a ball, so its work never falls together with sending one. Slow balls (300 ms+) are logged.
+- Before listening, only: connect to MongoDB, indexes, admin account, last ball (`server/startup.js`: 30 s for each step, 60 s in all,
+  then it exits so Render starts it again). Loading old balls and catching up on scoring happen after listening.
+  Every MongoDB command has a 10 s limit. The driver's default is to wait forever, which can hang a start.
 - All AI calls go through `server/llm.js`: `gemini-3.1-flash-lite` first (about 1 s), `gemini-3.5-flash-lite` as backup.
   Our own daily limit is 450 calls, at most 250 for chat. It is a guess: the real free limits are only shown in AI Studio.
 - Chat order: login, length, rate limit, word list, AI (2.5 s at most), save, send. If the AI fails, the word list decides.

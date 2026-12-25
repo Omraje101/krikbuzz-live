@@ -20,9 +20,10 @@ const DEMO_SEEDS = [2, 10, 16, 24, 29]; // five different matches, one per loop.
 export async function createServer({
   store, intervalMs, seeds = DEMO_SEEDS, admin = null, trustProxy = false, scoreDelayMs = 800, remember,
   llm = null, // without an AI, chat is moderated by the word list only
+  step = (name, work) => work(), // index.js passes one that times each step and stops it if it hangs
   jwtSecret = randomBytes(32).toString('hex'), // tests and laptops only; index.js requires a real one in production
 }) {
-  if (admin) await ensureAdmin(store, admin);
+  if (admin) await step('admin account', () => ensureAdmin(store, admin));
   const auth = createAuth({ store, jwtSecret });
 
   // Each match has its own simulator, so nothing done to one can change the other.
@@ -104,12 +105,18 @@ export async function createServer({
 
   const server = http.createServer(app);
   hub.attach(server);
-  await Promise.all([simulator.load(), friendly.load()]);
-  await Promise.all([hub.load('demo', simulator.last?.seq ?? 0), hub.load('friendly', friendly.last?.seq ?? 0)]);
-  // Score what a crash or restart missed, before a new ball can delete an old loop.
-  await Promise.all([predictions.score('demo'), predictions.score('friendly')]);
-  simulator.run();
-  if (friendly.last && !friendly.last.result) friendly.run(); // it was in the middle of a match, so carry on
+  await step('last ball', () => Promise.all([simulator.load(), friendly.load()]));
+
+  // Everything below starts only once the server is listening. Nobody waits for it, so it can't stop the app from starting.
+  server.once('listening', () => {
+    simulator.run();
+    if (friendly.last && !friendly.last.result) friendly.run(); // it was in the middle of a match, so carry on
+    for (const [id, match] of matches) {
+      hub.load(id, match.simulator.last?.seq ?? 0)
+        .catch((err) => console.error('loading old balls failed, replays come from the database:', err.message));
+      predictions.score(id); // what a crash or restart missed. It catches its own errors
+    }
+  });
   return {
     server, simulator, friendly, score: predictions.score,
     async close() {

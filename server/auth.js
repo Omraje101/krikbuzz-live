@@ -47,8 +47,12 @@ const publicUser = ({ id, email, name, role }) => ({ id, email, name, role });
 export async function ensureAdmin(store, { email, password }) {
   const problem = signupProblem({ email, password, name: 'Admin' });
   if (problem) throw new Error(`ADMIN_EMAIL or ADMIN_PASSWORD: ${problem}`);
-  if (await store.createUser(await newUser({ email, password, name: 'Admin' }, 'admin'))) return;
-  const user = await store.userByEmail(cleanEmail(email));
+  // Look first: hashing the password is slow work, and after the first start the admin already exists.
+  let user = await store.userByEmail(cleanEmail(email));
+  if (!user) {
+    if (await store.createUser(await newUser({ email, password, name: 'Admin' }, 'admin'))) return;
+    user = await store.userByEmail(cleanEmail(email)); // someone else made it a moment ago
+  }
   if (user.role !== 'admin') console.error('ADMIN_EMAIL already belongs to a fan account, so there is no admin');
 }
 

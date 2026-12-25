@@ -86,8 +86,8 @@ test('fans who connect get missed balls from memory, without a database query ea
   let queries = 0;
   app = await start({ ...store, ballsSince: (...a) => { queries++; return store.ballsSince(...a); } });
   try {
+    await sleep(300); // the memory is filled just after the server starts to listen
     const atStart = queries;
-    await sleep(300);
     const fans = [0, 0, 5, 9].map((since) => fan(app.ws + `&since=${since}`));
     await sleep(300);
     for (const [i, f] of fans.entries()) {

@@ -1,30 +1,44 @@
 import { MongoClient } from 'mongodb';
 
-export async function mongoStore(uri, dbName) {
+// Without these limits the driver waits forever on a connection that has silently died,
+// and one such wait would stop the server from starting, or the match from going on.
+const LIMITS = {
+  serverSelectionTimeoutMS: 8000, // finding the database
+  connectTimeoutMS: 10_000,       // opening a connection
+  socketTimeoutMS: 10_000,        // waiting for the answer to one command
+  waitQueueTimeoutMS: 10_000,     // waiting for a free connection
+};
+
+/** step(name, work) runs one part of the startup. index.js passes one that times it and stops it if it hangs. */
+export async function mongoStore(uri, dbName, step = (name, work) => work()) {
   // Opening an encrypted connection is slow work for a small server. So open ten at the start and stay at ten,
   // instead of the default of up to 100 whenever many fans arrive together.
-  const client = new MongoClient(uri, { serverSelectionTimeoutMS: 8000, minPoolSize: 10, maxPoolSize: 10 });
+  const client = new MongoClient(uri, { ...LIMITS, minPoolSize: 10, maxPoolSize: 10 });
   // Balls are saved on their own connection, so a save never queues behind fans' requests.
-  const ballClient = new MongoClient(uri, { serverSelectionTimeoutMS: 8000, minPoolSize: 1, maxPoolSize: 1 });
-  await Promise.all([client.connect(), ballClient.connect()]);
+  const ballClient = new MongoClient(uri, { ...LIMITS, minPoolSize: 1, maxPoolSize: 1 });
+  await step('connect to MongoDB', () => Promise.all([client.connect(), ballClient.connect()]));
   const ballWrites = ballClient.db(dbName).collection('balls');
   const balls = client.db(dbName).collection('balls');
   const users = client.db(dbName).collection('users');
   const predictions = client.db(dbName).collection('predictions');
   const messages = client.db(dbName).collection('messages');
-  // The database itself refuses two balls with the same number, even if two servers are running.
-  await balls.createIndex({ matchId: 1, seq: 1 }, { unique: true });
-  await users.createIndex({ email: 1 }, { unique: true });
-  await users.createIndex({ id: 1 }, { unique: true });
+  await step('MongoDB indexes', createIndexes);
 
-  // One prediction per fan per over, even if the same request arrives twice at the same moment.
-  await predictions.createIndex({ matchId: 1, loop: 1, innings: 1, over: 1, userId: 1 }, { unique: true });
-  await predictions.createIndex({ matchId: 1, status: 1 }); // for scoring and totals
-  await predictions.createIndex({ matchId: 1, userId: 1 }); // for one fan's own list
+  async function createIndexes() {
+    // The database itself refuses two balls with the same number, even if two servers are running.
+    await balls.createIndex({ matchId: 1, seq: 1 }, { unique: true });
+    await users.createIndex({ email: 1 }, { unique: true });
+    await users.createIndex({ id: 1 }, { unique: true });
 
-  await messages.createIndex({ matchId: 1, createdAt: -1 });
-  // MongoDB deletes messages by itself when they are 7 days old, so free storage does not fill up.
-  await messages.createIndex({ createdAt: 1 }, { expireAfterSeconds: 7 * 24 * 60 * 60 });
+    // One prediction per fan per over, even if the same request arrives twice at the same moment.
+    await predictions.createIndex({ matchId: 1, loop: 1, innings: 1, over: 1, userId: 1 }, { unique: true });
+    await predictions.createIndex({ matchId: 1, status: 1 }); // for scoring and totals
+    await predictions.createIndex({ matchId: 1, userId: 1 }); // for one fan's own list
+
+    await messages.createIndex({ matchId: 1, createdAt: -1 });
+    // MongoDB deletes messages by itself when they are 7 days old, so free storage does not fill up.
+    await messages.createIndex({ createdAt: 1 }, { expireAfterSeconds: 7 * 24 * 60 * 60 });
+  }
 
   /** true if saved, false if a unique index says it already exists. */
   async function insert(collection, doc) {

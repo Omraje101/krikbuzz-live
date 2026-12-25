@@ -37,10 +37,14 @@ export class Hub {
     });
   }
 
-  /** Fill the memory once at startup. */
+  /** Fill the memory once, soon after startup. Until then, replays come from the database. */
   async load(matchId, lastSeq) {
     const balls = await this.store.ballsSince(matchId, Math.max(0, lastSeq - this.remember));
-    this.recent.set(matchId, balls.map((ball) => [ball, JSON.stringify(ball)]));
+    // Balls may have been bowled while we were reading. Keep those, and put only the older ones in front.
+    const live = this.recent.get(matchId) ?? [];
+    const firstLive = live[0]?.[0].seq ?? Infinity;
+    const older = balls.filter((ball) => ball.seq < firstLive).map((ball) => [ball, JSON.stringify(ball)]);
+    this.recent.set(matchId, [...older, ...live]);
   }
 
   /**
