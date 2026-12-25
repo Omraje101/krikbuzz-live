@@ -119,3 +119,4 @@ The browser's maker turns the sound into text (Chrome sends it to Google). Our s
 | Voice questions (`client/src/speech.js`, `tests/client.test.js`) | Claude Code | To be filled in | On a real phone it worked in the browser tab but ended silently in the installed app. Now every failure is explained there. Why the installed app gets no result is not known |
 | Contract test (`scripts/contract-test.js`, `tests/contract.test.js`) | Claude Code | To be filled in | Nothing found in testing |
 | `ARCHITECTURE.md` and the rest of this README | Claude Code | To be filled in | Nothing |
+| Colours changed from blue to coral green (`client/src/styles.css`, `client/public/icons/`) | Claude Code, on my request | To be filled in | The yellow match line was too hard to read on the green, so it is now pale cream |

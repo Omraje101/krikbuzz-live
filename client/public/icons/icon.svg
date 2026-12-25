@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <!-- A number plate hanging on the enamel scoreboard, with a ball where the number would be. -->
-  <rect width="512" height="512" rx="96" fill="#17306b"/>
+  <rect width="512" height="512" rx="96" fill="#00775c"/>
   <g id="plate">
     <path d="M196 76v52M316 76v52" stroke="#f7b500" stroke-width="16" stroke-linecap="round"/>
-    <rect x="136" y="126" width="240" height="292" rx="16" fill="#0b1a40"/>
+    <rect x="136" y="126" width="240" height="292" rx="16" fill="#003d2f"/>
     <rect x="136" y="114" width="240" height="292" rx="16" fill="#fff"/>
     <circle cx="256" cy="260" r="88" fill="#b3202c"/>
     <!-- A cricket ball: one straight seam with a row of stitches on each side -->

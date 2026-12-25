@@ -1,18 +1,18 @@
-/* The look: a ground's painted tin scoreboard, with number plates hung on blue enamel. */
+/* The look: a ground's painted tin scoreboard, with number plates hung on coral-green enamel. */
 :root {
-  --enamel: #17306b;
-  --enamel-light: #2a4688;
-  --sky: #dce6f2;
+  --enamel: #00775c;
+  --enamel-light: #2b9a80;
+  --ground: #dff2ec;
   --plate: #ffffff;
-  --ink: #12204a;
-  --ink-soft: #46557f;
+  --ink: #0e2f27;
+  --ink-soft: #3f6157;
   --marigold: #f7b500;
-  --four: #1c5fc4;
+  --four: #0b4f3e;
   --wicket: #b3202c;
   /* Narrow fonts that phones and laptops already have, so nothing is downloaded. */
   --narrow: 'Avenir Next Condensed', 'Roboto Condensed', Bahnschrift, 'Arial Narrow', sans-serif-condensed, sans-serif;
   color: var(--ink);
-  background: var(--sky);
+  background: var(--ground);
   font: 1rem/1.45 'Avenir Next', Roboto, 'Segoe UI', sans-serif;
 }
 * { box-sizing: border-box; margin: 0; }
@@ -52,7 +52,7 @@ button.link { padding: 0; background: none; color: var(--enamel); text-decoratio
 .matches button { border-radius: 4px 4px 0 0; background: none; color: var(--enamel); }
 .matches button[aria-current] { background: var(--enamel); color: #fff; }
 
-.status { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1rem; background: #c3d2e8; font-size: 0.875rem; font-weight: 600; }
+.status { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1rem; background: #bfe0d6; font-size: 0.875rem; font-weight: 600; }
 .status::before { content: ''; width: 0.625rem; height: 0.625rem; border-radius: 50%; border: 2px solid var(--ink-soft); }
 .status.live::before { background: var(--wicket); border-color: var(--wicket); }
 
@@ -82,11 +82,11 @@ html { scroll-padding-top: 15rem; } /* so a focused field is never hidden behind
 .board h2 span { font-weight: 400; }
 .score { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; margin: 0.5rem 0; }
 .plates { display: flex; align-items: center; gap: 3px; font: 700 2.25rem/1 var(--narrow); font-variant-numeric: tabular-nums; }
-.plate { min-width: 1.875rem; padding: 0.375rem 0.125rem 0.25rem; border-radius: 3px; background: var(--plate); color: var(--ink); text-align: center; box-shadow: 0 3px 0 #0b1a40; transform-origin: top; animation: hang 0.35s ease-out; }
+.plate { min-width: 1.875rem; padding: 0.375rem 0.125rem 0.25rem; border-radius: 3px; background: var(--plate); color: var(--ink); text-align: center; box-shadow: 0 3px 0 #003d2f; transform-origin: top; animation: hang 0.35s ease-out; }
 .slash { padding: 0 0.125rem; }
 @keyframes hang { from { transform: rotateX(-80deg); } }
 .overs strong { font: 700 1.5rem/1 var(--narrow); }
-.situation { font-weight: 600; color: var(--marigold); }
+.situation { font-weight: 600; color: #ffedb8; }
 .rates { display: flex; gap: 2rem; margin-top: 0.75rem; }
 .rates div { display: flex; gap: 0.5rem; }
 .rates dd { font-weight: 700; }
@@ -98,14 +98,14 @@ html { scroll-padding-top: 15rem; } /* so a focused field is never hidden behind
 .mark.six { background: var(--marigold); }
 .mark.four { background: var(--four); color: #fff; }
 .mark.wicket { background: var(--wicket); color: #fff; }
-.mark.empty { background: none; border: 2px dashed #7f95cc; }
+.mark.empty { background: none; border: 2px dashed #a5dccb; }
 .over { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .board .mark.four, .board .mark.wicket { box-shadow: 0 0 0 2px #fff; }
 
 .players li { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.25rem 0; }
 
 /* Predictions and leaderboard */
-.panel { padding: 1.25rem 1rem; border-bottom: 1px solid #c3d2e8; }
+.panel { padding: 1.25rem 1rem; border-bottom: 1px solid #bfe0d6; }
 .panel h2 { margin-bottom: 0.25rem; font-size: 1.125rem; }
 .panel h3 { margin-top: 1rem; font-size: 1rem; }
 .panel > button { margin-top: 0.75rem; }
@@ -128,7 +128,7 @@ tr.me th { font-weight: 700; }
 /* Scorecard */
 .scorecard h3 { margin-top: 1.25rem; font-size: 1.125rem; }
 .total { font: 700 1.5rem/1 var(--narrow); }
-.figures th, .figures td { padding: 0.375rem 0.25rem; border-bottom: 1px solid #c3d2e8; }
+.figures th, .figures td { padding: 0.375rem 0.25rem; border-bottom: 1px solid #bfe0d6; }
 .figures th:not(:first-child), .figures td { width: 2.25rem; text-align: right; font-weight: 400; }
 .figures th:last-child, .figures td:last-child { width: 3.25rem; }
 .figures strong { font-weight: 700; }
@@ -166,8 +166,8 @@ tr.me th { font-weight: 700; }
 /* Feed */
 .feed { padding: 1.25rem 0; }
 .feed h2 { padding: 0 1rem 0.75rem; font-size: 1.125rem; }
-.break { padding: 0.625rem 1rem; background: #c3d2e8; font-weight: 600; }
-.row { display: grid; grid-template-columns: 2.125rem 2.5rem 1fr auto; gap: 0.625rem; align-items: center; padding: 0.625rem 1rem; border-bottom: 1px solid #c3d2e8; }
+.break { padding: 0.625rem 1rem; background: #bfe0d6; font-weight: 600; }
+.row { display: grid; grid-template-columns: 2.125rem 2.5rem 1fr auto; gap: 0.625rem; align-items: center; padding: 0.625rem 1rem; border-bottom: 1px solid #bfe0d6; }
 .label, .after { font-variant-numeric: tabular-nums; }
 .after, .who { font-size: 0.875rem; color: var(--ink-soft); }
 .commentary { grid-column: 2 / -1; }
