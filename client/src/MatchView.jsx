@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { post } from './api.js';
 import { useOnline } from './pwa.js';
 import { useMatch } from './useMatch.js';
 import { Panel, Tabs, useWide } from './Tabs.jsx';
-import Scoreboard, { Crease, ThisOver } from './Scoreboard.jsx';
+import Stadium from './Stadium.jsx';
+import Moment from './Moment.jsx';
+import Scoreboard, { Crease, MiniScore, ThisOver } from './Scoreboard.jsx';
 import Ask from './Ask.jsx';
 import Chat from './Chat.jsx';
 import Scorecard from './Scorecard.jsx';
@@ -12,18 +14,22 @@ import Leaderboard from './Leaderboard.jsx';
 import Feed from './Feed.jsx';
 import RunChart from './RunChart.jsx';
 import { ballFromCard, thisOver, timeText } from './match.js';
+import { addToOvers } from './overs.js';
+import { dayOf } from './story.js';
 
 const TABS = [['live', 'Live'], ['card', 'Scorecard'], ['predict', 'Predict'], ['chat', 'Chat'], ['ask', 'Ask']];
 
-export default function MatchView({ matchId, session, install, onLogin, onLoggedOut }) {
+export default function MatchView({ matchId, session, install, newVersion, onLogin, onLoggedOut }) {
   const {
-    status, match, balls, overs, oversError, spoken, saved, cardError, loadCard, board, boardError, loadBoard, messages, chatError, loadChat, addMessage, retryNow,
+    status, match, balls, whole, wholeError, liveBall, spoken, saved, cardError, loadCard, board, boardError, loadBoard, messages, chatError, loadChat, addMessage, retryNow,
   } = useMatch(matchId);
   const isAdmin = session?.user.role === 'admin'; // only decides what to show; the server checks every request
   const wide = useWide();
   const online = useOnline();
   const [tab, setTab] = useState(null); // null: nothing chosen yet, which shows Live
-  const top = useRef(null);
+  const views = useRef(null);
+  const [hero, isPast] = usePast();
+  const overs = useMemo(() => whole?.reduce(addToOvers, null), [whole]);
 
   const away = status === 'error' || (status === 'reconnecting' && !online);
   const label = statusText(status, match, balls);
@@ -38,42 +44,54 @@ export default function MatchView({ matchId, session, install, onLogin, onLogged
 
   function select(id) {
     setTab(id);
-    if (top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView(); // each view starts at its beginning
+    views.current.scrollIntoView(); // on a phone the score fills the screen, so go to the view that was chosen
   }
   const panel = { tabbed: !wide, selected: tab ?? 'live' };
   const statusLine = <p className={`status ${label === 'Live' ? 'live' : ''}`}>{away && saved ? age : label}</p>;
-  const chart = <RunChart overs={overs} error={oversError} />;
+  const batting = ball?.score.batting ?? 'PUN';
+  const chart = <RunChart overs={overs} error={wholeError} />;
   const isVisible = (id) => wide || id === panel.selected;
 
   return (
-    <>
-      {status === 'reconnecting' && (
-        <div className="notice">
-          <p>{away ? 'You are offline.' : 'Reconnecting...'} The score may be behind. Missed balls will fill in.</p>
-          <button onClick={retryNow}>Try now</button>
+    // The class sets the team colours: see .batting-CHE in styles.css.
+    <div className={`match batting-${batting}`}>
+      <section className="hero" id="match" tabIndex={-1} ref={hero} aria-label="Score">
+        {(ball || status === 'live') && <Stadium time={ball ? dayOf(ball.score) : 0} batting={batting} liveBall={liveBall} />}
+        <div className="notices">
+          {newVersion && (
+            <div className="notice" role="status">
+              <p>A new version of this page is ready.</p>
+              <button onClick={() => window.location.reload()}>Update</button>
+            </div>
+          )}
+          {status === 'reconnecting' && (
+            <div className="notice">
+              <p>{away ? 'You are offline.' : 'Reconnecting...'} The score may be behind. Missed balls will fill in.</p>
+              <button onClick={retryNow}>Try now</button>
+            </div>
+          )}
+          {onlySaved && (
+            <div className="notice">
+              <p>You are offline. This is the last score saved on this device. It catches up by itself.</p>
+              <button onClick={retryNow}>Try now</button>
+            </div>
+          )}
+          {label === 'Finished' && isAdmin && (
+            <div className="notice">
+              <p>This match has finished.</p>
+              <StartMatch label="Start again" matchId={matchId} token={session.token} onLoggedOut={onLoggedOut} />
+            </div>
+          )}
         </div>
-      )}
-      {onlySaved && (
-        <div className="notice">
-          <p>You are offline. This is the last score saved on this device. It catches up by itself.</p>
-          <button onClick={retryNow}>Try now</button>
-        </div>
-      )}
-      {label === 'Finished' && isAdmin && (
-        <div className="notice">
-          <p>This match has finished.</p>
-          <StartMatch label="Start again" matchId={matchId} token={session.token} onLoggedOut={onLoggedOut} />
-        </div>
-      )}
+        {ball ? <Scoreboard ball={ball}>{statusLine}</Scoreboard> : statusLine}
+        <Moment ball={liveBall} card={saved?.card} />
+      </section>
+      {ball && <MiniScore ball={ball} shown={isPast} />}
 
-      <div id="match" tabIndex={-1} ref={top} />
-      {/* On a phone the head stays on screen and one view is shown under it. On a wide screen these are columns. */}
-      <div className="columns">
+      {/* On a phone one view is shown at a time, under the tabs. On a wide screen these are columns. */}
+      <div className="columns" ref={views}>
+        {!wide && <Tabs tabs={TABS} selected={panel.selected} select={select} />}
         <div className="left">
-          <div className="head">
-            {ball ? <Scoreboard ball={ball}>{statusLine}</Scoreboard> : statusLine}
-            {!wide && <Tabs tabs={TABS} selected={panel.selected} select={select} />}
-          </div>
           <p className="simulated">
             Simulated match, invented players.
             {install && <button className="link" onClick={install}>Install app</button>}
@@ -113,8 +131,20 @@ export default function MatchView({ matchId, session, install, onLogin, onLogged
 
       {/* Always on the page, because screen readers only notice changes inside an existing region. */}
       <p className="sr-only" aria-live="polite">{spoken}</p>
-    </>
+    </div>
   );
+}
+
+/** Gives [ref, isPast]. isPast: the element with this ref has been scrolled away, except for its last 60 pixels. */
+function usePast() {
+  const element = useRef(null);
+  const [isPast, setIsPast] = useState(false);
+  useEffect(() => {
+    const observer = new IntersectionObserver((entries) => setIsPast(!entries.at(-1).isIntersecting), { rootMargin: '-60px 0px 0px 0px' });
+    observer.observe(element.current);
+    return () => observer.disconnect();
+  }, []);
+  return [element, isPast];
 }
 
 const Offline = ({ children }) => <p className="offline">You are offline. {children}</p>;

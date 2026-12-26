@@ -1,6 +1,9 @@
-/* Two free fonts (SIL Open Font License), served from our own site. index.html names the same files,
+/* Two free font families (SIL Open Font License), served from our own site. index.html names the same files,
    so they load early and the service worker keeps them for offline use. */
-@font-face { font-family: 'Saira Condensed'; font-weight: 700; font-display: swap; src: url('@fontsource/saira-condensed/files/saira-condensed-latin-700-normal.woff2') format('woff2'); }
+/* Scores, headings and the logo. Only the italic files are used, so no "font-style: italic" is needed anywhere.
+   The percentages set how much room a line takes, so the big numbers sit where the design puts them. */
+@font-face { font-family: 'Barlow Condensed'; font-weight: 600; font-display: swap; size-adjust: 97.8%; ascent-override: 116.1%; descent-override: 44.9%; line-gap-override: 0%; src: url('@fontsource/barlow-condensed/files/barlow-condensed-latin-600-italic.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 800; font-display: swap; size-adjust: 97.8%; ascent-override: 116.1%; descent-override: 44.9%; line-gap-override: 0%; src: url('@fontsource/barlow-condensed/files/barlow-condensed-latin-800-italic.woff2') format('woff2'); }
 @font-face { font-family: Mukta; font-weight: 400; font-display: swap; src: url('@fontsource/mukta/files/mukta-latin-400-normal.woff2') format('woff2'); }
 @font-face { font-family: Mukta; font-weight: 600; font-display: swap; src: url('@fontsource/mukta/files/mukta-latin-600-normal.woff2') format('woff2'); }
 /* Hindi and Marathi. unicode-range: used only for letters in these ranges. */

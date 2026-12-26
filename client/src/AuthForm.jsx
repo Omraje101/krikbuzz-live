@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { post } from './api.js';
 
-/** mode is "login" or "signup". */
+/** mode is "login" or "signup". A <dialog> lies over the page, keeps the keyboard inside and closes with Escape. */
 export default function AuthForm({ mode, setMode, onDone, onClose }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const dialog = useRef(null);
+  useEffect(() => { if (!dialog.current.open) dialog.current.showModal(); }, []);
   const signup = mode === 'signup';
   const title = signup ? 'Sign up' : 'Log in';
 
@@ -22,7 +24,7 @@ export default function AuthForm({ mode, setMode, onDone, onClose }) {
   }
 
   return (
-    <section className="auth" aria-labelledby="auth-title">
+    <dialog className="auth" ref={dialog} aria-labelledby="auth-title" onClose={onClose}>
       <h2 id="auth-title">{title}</h2>
       <form onSubmit={submit}>
         {signup && (
@@ -37,12 +39,12 @@ export default function AuthForm({ mode, setMode, onDone, onClose }) {
         {error && <p className="error" role="alert">{error}</p>}
         <div className="actions">
           <button disabled={busy}>{busy ? 'Please wait...' : title}</button>
-          <button type="button" className="quiet" onClick={onClose}>Cancel</button>
+          <button type="button" className="quiet" onClick={() => dialog.current.close()}>Cancel</button>
         </div>
       </form>
       <button type="button" className="link" onClick={() => setMode(signup ? 'login' : 'signup')}>
         {signup ? 'I already have an account' : 'Create a new account'}
       </button>
-    </section>
+    </dialog>
   );
 }

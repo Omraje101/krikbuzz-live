@@ -25,7 +25,7 @@ export function describe(ball) {
   if (ball.extraType === 'legbye') return { mark: `${total}lb`, kind: 'extra', text: plural(extra, 'leg bye') };
   if (bat === 6) return { mark: '6', kind: 'six', text: 'SIX' };
   if (bat === 4) return { mark: '4', kind: 'four', text: 'FOUR' };
-  return { mark: String(bat), kind: 'run', text: bat ? plural(bat, 'run') : 'No run' };
+  return { mark: String(bat), kind: bat ? 'run' : 'dot', text: bat ? plural(bat, 'run') : 'No run' };
 }
 
 /** The line shown when an over, an innings or the match ends. Otherwise null. */
@@ -50,15 +50,22 @@ export function thisOver(balls) {
     .reverse();
 }
 
-/** One sentence about where the match stands. */
+/** One sentence about where the match stands. The name of the batting team is always shown just above it. */
 export function situation(ball, teams) {
-  const { batting, bowling, runs, target, ballsLeft } = ball.score;
+  const { bowling, runs, runRate, target, ballsLeft } = ball.score;
   if (ball.result) return ball.result;
   if (target !== null) {
-    return `${teams[batting].name} need ${plural(target - runs, 'run')} from ${plural(ballsLeft, 'ball')}`;
+    return `Need ${target - runs} from ${plural(ballsLeft, 'ball')}`;
   }
   if (ball.inningsEnd) return `Innings break. ${teams[bowling].name} need ${runs + 1} to win`;
-  return `${teams[batting].name} are batting first`;
+  return `Batting first, scoring ${runRate.toFixed(1)} an over`;
+}
+
+/** The line under SIX or OUT. card: the scorecard after this ball. Without it only the name is shown. */
+export function momentText(ball, card) {
+  const batter = card?.seq === ball.seq && card.innings[ball.innings - 1].batters.find((b) => b.name === ball.striker);
+  if (!batter) return ball.striker;
+  return ball.wicket ? `${batter.name} ${batter.runs} off ${batter.balls}` : `${batter.name} moves to ${batter.runs}`;
 }
 
 /**

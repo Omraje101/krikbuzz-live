@@ -1,7 +1,7 @@
 # Krikbuzz Live
 
 India AI Open Round 2, Full Stack Developer (Build level). Full brief: `docs/BRIEF.md`.
-**Aim to submit by 26 Dec 2026, 11:59 PM IST** (the rules page says 26, the dashboard says 27).
+**The deadline is 27 Dec 2026, 11:59 PM IST.**
 
 ## How to work with me
 - I must explain every line in a camera-on walkthrough worth 50%. Prefer simple code over clever code.
@@ -66,6 +66,9 @@ India AI Open Round 2, Full Stack Developer (Build level). Full brief: `docs/BRI
 - Voice: the browser's own speech recognition, only into the text box, never sent by itself. On Om's phone it works in the browser tab, not in the
   installed app (cause unknown), so there every failure says to use the browser. It never ends without a message (15 s at most).
 - Ask: the AI never sees the score and never writes a number or a word of the answer. The over number is read from the question by code.
+- Stadium: `client/src/stadium.js` paints the ground once per over and draws only the ball and effects on top. The result of a ball is real; the direction
+  of the shot is decoration. It starts after the score is on screen, and if it fails the page stays dark and works. Only live balls are played.
+- Colours are set once, at the top of `styles.css`. The batting team is always saffron and the other is mist, so team names are always shown.
 
 ## Status
 - [x] Scoring engine, simulator, WebSocket hub, replay, MongoDB store, GET health/matches/balls
