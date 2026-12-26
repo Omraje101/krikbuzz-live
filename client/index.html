@@ -8,6 +8,11 @@
     <title>Krikbuzz Live</title>
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <!-- Named here so they load early, and so the service worker saves them. "prefetch" waits until the page is ready. -->
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="../node_modules/@fontsource/saira-condensed/files/saira-condensed-latin-700-normal.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="../node_modules/@fontsource/mukta/files/mukta-latin-400-normal.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="../node_modules/@fontsource/mukta/files/mukta-latin-600-normal.woff2" />
+    <link rel="prefetch" as="font" type="font/woff2" crossorigin href="../node_modules/@fontsource/mukta/files/mukta-devanagari-400-normal.woff2" />
     <link rel="manifest" href="/manifest.webmanifest" />
   </head>
   <body>

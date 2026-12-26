@@ -3,20 +3,21 @@ import { post } from './api.js';
 import { useOnline } from './pwa.js';
 import { useMatch } from './useMatch.js';
 import { Panel, Tabs, useWide } from './Tabs.jsx';
-import Scoreboard, { Crease } from './Scoreboard.jsx';
+import Scoreboard, { Crease, ThisOver } from './Scoreboard.jsx';
 import Ask from './Ask.jsx';
 import Chat from './Chat.jsx';
 import Scorecard from './Scorecard.jsx';
 import Predict from './Predict.jsx';
 import Leaderboard from './Leaderboard.jsx';
 import Feed from './Feed.jsx';
+import RunChart from './RunChart.jsx';
 import { ballFromCard, thisOver, timeText } from './match.js';
 
 const TABS = [['live', 'Live'], ['card', 'Scorecard'], ['predict', 'Predict'], ['chat', 'Chat'], ['ask', 'Ask']];
 
-export default function MatchView({ matchId, session, onLogin, onLoggedOut }) {
+export default function MatchView({ matchId, session, install, onLogin, onLoggedOut }) {
   const {
-    status, match, balls, spoken, saved, cardError, loadCard, board, boardError, loadBoard, messages, chatError, loadChat, addMessage, retryNow,
+    status, match, balls, overs, oversError, spoken, saved, cardError, loadCard, board, boardError, loadBoard, messages, chatError, loadChat, addMessage, retryNow,
   } = useMatch(matchId);
   const isAdmin = session?.user.role === 'admin'; // only decides what to show; the server checks every request
   const wide = useWide();
@@ -40,6 +41,8 @@ export default function MatchView({ matchId, session, onLogin, onLoggedOut }) {
     if (top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView(); // each view starts at its beginning
   }
   const panel = { tabbed: !wide, selected: tab ?? 'live' };
+  const statusLine = <p className={`status ${label === 'Live' ? 'live' : ''}`}>{away && saved ? age : label}</p>;
+  const chart = <RunChart overs={overs} error={oversError} />;
   const isVisible = (id) => wide || id === panel.selected;
 
   return (
@@ -68,10 +71,13 @@ export default function MatchView({ matchId, session, onLogin, onLoggedOut }) {
       <div className="columns">
         <div className="left">
           <div className="head">
-            <p className={`status ${label === 'Live' ? 'live' : ''}`}>{away && saved ? age : label}</p>
-            {ball && <Scoreboard ball={ball} />}
+            {ball ? <Scoreboard ball={ball}>{statusLine}</Scoreboard> : statusLine}
             {!wide && <Tabs tabs={TABS} selected={panel.selected} select={select} />}
           </div>
+          <p className="simulated">
+            Simulated match, invented players.
+            {install && <button className="link" onClick={install}>Install app</button>}
+          </p>
           <Panel id="predict" {...panel}>
             {away && <Offline>Predictions need the internet.</Offline>}
             {match
@@ -83,10 +89,13 @@ export default function MatchView({ matchId, session, onLogin, onLoggedOut }) {
         <div className="middle">
           <Panel id="live" {...panel}>
             {balls.length > 0
-              ? <><Crease balls={balls} /><Feed balls={balls} wide={wide} /></>
+              ? <><ThisOver balls={balls} />{chart}<Crease ball={balls[0]} /><Feed balls={balls} wide={wide} /></>
               : <NoBalls {...{ status, match, retryNow, isAdmin, session, onLoggedOut, saved }} />}
           </Panel>
-          <Panel id="card" {...panel}><Scorecard saved={saved} age={age} error={cardError} retry={loadCard} offline={away} /></Panel>
+          <Panel id="card" {...panel}><Scorecard saved={saved} age={age} error={cardError} retry={loadCard} offline={away}>
+            {/* On a wide screen the chart on Live is already in view. */}
+            {(!wide || balls.length === 0) && overs && chart}
+          </Scorecard></Panel>
         </div>
         <div className="right">
           <Panel id="ask" {...panel}>

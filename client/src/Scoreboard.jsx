@@ -1,39 +1,52 @@
 import { TEAMS } from '../../server/teams.js';
 import { describe, plural, situation, thisOver } from './match.js';
 
-/** The score itself. On a phone it stays on screen, so it is kept small. */
-export default function Scoreboard({ ball }) {
+/** The score itself. On a phone it stays on screen, so it is kept small. children: the connection status. */
+export default function Scoreboard({ ball, children }) {
   const { score } = ball;
   return (
     <section className="board" aria-labelledby="score-title">
-      <h2 id="score-title">{TEAMS[score.batting].name} <span>v {TEAMS[score.bowling].name}</span></h2>
+      <h2 id="score-title">
+        <TeamChip team={score.batting} />{TEAMS[score.batting].name} <span>v <TeamChip team={score.bowling} />{TEAMS[score.bowling].name}</span>
+      </h2>
       <div className="score">
         <p>
           <span className="sr-only">{plural(score.runs, 'run')} for {plural(score.wickets, 'wicket')}</span>
           <Plates value={`${score.runs}/${score.wickets}`} />
         </p>
         <p className="overs"><strong>{score.overs}</strong> overs</p>
+        {children}
       </div>
       <p className="situation">{situation(ball, TEAMS)}</p>
     </section>
   );
 }
 
-/** This over and the players. balls: newest first, at least one. */
-export function Crease({ balls }) {
+/** A small painted stripe in the team's colour. Always next to the name, so the colour never has to say it alone. */
+export const TeamChip = ({ team }) => <span className={`chip ${team.toLowerCase()}`} aria-hidden="true" />;
+
+/** The balls of this over. balls: newest first, at least one. */
+export function ThisOver({ balls }) {
   const ball = balls[0];
-  const { score } = ball;
   const over = thisOver(balls);
   const ballsToCome = ball.inningsEnd ? 0 : 6 - over.filter((b) => b.legal).length;
 
   return (
-    <section className="board crease" aria-label="At the crease">
+    <section className="board this-over" aria-label="This over">
       <h3>This over</h3>
       <ol className="over">
         {over.map((b) => <li key={b.seq}><Mark ball={b} /><span className="sr-only">{describe(b).text}</span></li>)}
         {Array.from({ length: ballsToCome }, (_, i) => <li key={`empty${i}`} className="mark empty" aria-hidden="true" />)}
       </ol>
+    </section>
+  );
+}
 
+/** The two batters and the bowler. */
+export function Crease({ ball }) {
+  const { score } = ball;
+  return (
+    <section className="crease" aria-label="At the crease">
       <h3>At the crease</h3>
       {score.batters.length === 0 && <p>All out</p>}
       <ul className="players">

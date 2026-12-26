@@ -24,7 +24,7 @@ export default function Feed({ balls, wide }) {
 function FeedRow({ ball }) {
   const { kind, text } = describe(ball);
   return (
-    <li className={`row ${kind}`}>
+    <li className={`row ${kind} ${ball.score.batting.toLowerCase()}`}>
       <span className="label">{ball.label}</span>
       <Mark ball={ball} />
       <div>

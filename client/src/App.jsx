@@ -4,7 +4,7 @@ import { useSession } from './useSession.js';
 import AuthForm from './AuthForm.jsx';
 import MatchView from './MatchView.jsx';
 
-const MATCHES = [['demo', 'Demo match'], ['friendly', 'Friendly']];
+const MATCHES = [['demo', 'Demo'], ['friendly', 'Friendly']];
 
 export default function App() {
   const { session, logIn, logOut } = useSession();
@@ -18,6 +18,9 @@ export default function App() {
       <a className="skip" href="#match">Skip to the match</a>
       <header className="top">
         <h1>Krikbuzz Live</h1>
+        <select aria-label="Match" value={matchId} onChange={(event) => setMatchId(event.target.value)}>
+          {MATCHES.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+        </select>
         {session
           ? <div className="account"><span className="name">{session.user.name}</span><button className="quiet" onClick={logOut}>Log out</button></div>
           : (
@@ -40,17 +43,8 @@ export default function App() {
           <AuthForm key={authMode} mode={authMode} setMode={setAuthMode} onClose={() => setAuthMode(null)}
             onDone={(next) => { logIn(next); setAuthMode(null); }} />
         )}
-        <p className="simulated">This is a <strong>simulated match</strong> with invented players.</p>
-        <div className="bar">
-          <nav className="matches" aria-label="Matches">
-            {MATCHES.map(([id, name]) => (
-              <button key={id} aria-current={id === matchId ? 'true' : undefined} onClick={() => setMatchId(id)}>{name}</button>
-            ))}
-          </nav>
-          {install && <button className="link" onClick={install}>Install app</button>}
-        </div>
         {/* The key makes React start fresh for another match, so balls of two matches never mix. */}
-        <MatchView key={matchId} matchId={matchId} session={session}
+        <MatchView key={matchId} matchId={matchId} session={session} install={install}
           onLogin={() => { setAuthMode('login'); window.scrollTo(0, 0); }}
           onLoggedOut={() => { logOut(); setAuthMode('login'); }} />
       </main>

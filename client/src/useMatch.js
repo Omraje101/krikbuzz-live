@@ -4,6 +4,7 @@ import { addToCard } from '../../server/scorecard.js';
 import { connectToMatch } from './connection.js';
 import { saveCard, savedCard } from './device.js';
 import { addBall, addCommentary, announcement, mergeMessages } from './match.js';
+import { addToOvers, beforeMatch } from './overs.js';
 
 /** Connects to a match and gives the page everything it needs to draw. */
 export function useMatch(matchId) {
@@ -13,6 +14,8 @@ export function useMatch(matchId) {
   const [spoken, setSpoken] = useState('');        // text for screen readers
   // The scorecard as { card, savedAt }. Starts with the one saved on this device, if any.
   const [saved, setSaved] = useState(() => savedCard(matchId));
+  const [overs, setOvers] = useState(() => saved?.overs ?? null); // for the run chart, see overs.js
+  const [oversError, setOversError] = useState(false);
   const [cardError, setCardError] = useState('');
   const [board, setBoard] = useState(null);        // leaderboard rows, or null while loading
   const [boardError, setBoardError] = useState('');
@@ -22,6 +25,8 @@ export function useMatch(matchId) {
   const liveChat = useRef([]);      // messages that came since the last (re)connect
   const removed = useRef(new Set()); // ids of messages that were blocked late
   const connection = useRef(null);
+  const oversNow = useRef(overs);   // the same as the state, but can be read at once when a ball comes
+  const oversWait = useRef(0);      // no new request before this time
 
   // Balls that arrived while the card was loading are added to it.
   async function loadCard() {
@@ -32,6 +37,21 @@ export function useMatch(matchId) {
     } catch (err) {
       setCardError(err.message);
     }
+  }
+
+  // The chart needs every ball of the match. A gap means that we don't have them all: a new visit, or a very long break.
+  // Then the match is asked for once, and every ball after that is added here without another request.
+  function countOvers(ball) {
+    oversNow.current = addToOvers(oversNow.current, ball);
+    setOvers(oversNow.current);
+    if (oversNow.current?.seq >= ball.seq || Date.now() < oversWait.current) return;
+    oversWait.current = Date.now() + 15_000;
+    get(`/api/matches/${matchId}/balls?since=${beforeMatch(ball)}`).then(({ balls: all }) => {
+      const missed = liveBalls.current.filter((b) => b.seq > all.at(-1).seq);
+      oversNow.current = [...all, ...missed].reduce(addToOvers, null);
+      setOvers(oversNow.current);
+      setOversError(false);
+    }).catch(() => setOversError(true));
   }
 
   async function loadBoard() {
@@ -65,7 +85,7 @@ export function useMatch(matchId) {
     }
   }
 
-  useEffect(() => { if (saved) saveCard(matchId, saved); }, [matchId, saved]);
+  useEffect(() => { if (saved) saveCard(matchId, { ...saved, overs }); }, [matchId, saved, overs]);
 
   useEffect(() => {
     const c = connectToMatch({
@@ -84,6 +104,7 @@ export function useMatch(matchId) {
       onBall: (ball, { replayed }) => {
         setBalls((old) => addBall(old, ball));
         liveBalls.current = [...liveBalls.current.slice(-50), ball]; // 50 balls is two minutes, enough for any slow answer
+        countOvers(ball);
         setSaved((old) => {
           const card = old && addToCard(old.card, ball);
           return !old || card === old.card ? old : { card, savedAt: Date.now() };
@@ -104,7 +125,7 @@ export function useMatch(matchId) {
   }, [matchId]);
 
   return {
-    status, match, balls, spoken, saved, cardError, loadCard, board, boardError, loadBoard, messages, chatError, loadChat, addMessage,
+    status, match, balls, overs, oversError, spoken, saved, cardError, loadCard, board, boardError, loadBoard, messages, chatError, loadChat, addMessage,
     retryNow: () => connection.current.retryNow(),
   };
 }
