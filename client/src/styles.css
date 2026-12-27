@@ -149,9 +149,17 @@ html { scroll-padding: 4rem 0 11rem; } /* so a focused field is never hidden beh
 footer { padding: 2rem 1rem 14rem; text-align: center; font-size: var(--small); color: var(--mist); }
 
 /* This over, and the two batters */
-.this-over { padding: 0.75rem 1rem 1rem; }
+.crease { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; padding: 1rem 1rem 0; }
+.crease button { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; min-height: 9.6rem; padding: 1rem; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--panel); color: var(--ivory); text-align: left; line-height: 1.25; }
+.crease .on-strike { background: var(--raised); border-color: var(--saffron); }
+.crease strong { font: 800 4rem/0.85 var(--display); }
+.crease .on-strike strong { color: var(--saffron); }
+.crease small { font: 600 1.15rem/1 var(--display); }
+.figures-line { margin-bottom: 0.45rem; }
+/* The surname again, large and faint, as decoration. The "/ ''" keeps screen readers from reading it. */
+.crease button::before, .batter-head::before { content: attr(data-name) / ''; position: absolute; top: -0.12em; left: 0.05em; font: 800 5.6rem/1 var(--display); white-space: nowrap; opacity: 0.05; }
+.this-over { padding: 1rem 1rem 0; }
 .this-over h3 { margin-bottom: 0.5rem; }
-.crease { padding: 1rem 1rem 0; }
 .over { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .mark { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--raised); color: var(--ivory); font: 800 var(--big)/1 var(--display); }
 .mark.dot { color: var(--mist); }
@@ -160,7 +168,6 @@ footer { padding: 2rem 1rem 14rem; text-align: center; font-size: var(--small); 
 .mark.four { background: var(--ivory); color: var(--night); }
 .mark.wicket { background: var(--red); color: var(--night); }
 .mark.empty { background: none; box-shadow: inset 0 0 0 2px var(--line); }
-.players li { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.25rem 0; }
 .rates { display: flex; gap: 2rem; margin-top: 0.75rem; }
 .rates div { display: flex; gap: 0.5rem; }
 .rates dt { color: var(--mist); }
@@ -176,7 +183,7 @@ footer { padding: 2rem 1rem 14rem; text-align: center; font-size: var(--small); 
 .moments strong { font: 800 3.3rem/0.9 var(--display); }
 .moments .six strong { color: var(--saffron); }
 .moments .wicket strong { color: var(--red); }
-.moments span { margin-top: auto; line-height: 1.2; }
+.moments span { margin-top: auto; padding-top: 0.4rem; line-height: 1.2; }
 .moments small { font-size: var(--small); font-weight: 400; color: var(--mist); }
 
 /* The race */
@@ -214,36 +221,64 @@ tr.me { color: var(--saffron); }
 tr.me th { font-weight: 600; }
 
 /* Scorecard */
-.scorecard h3 { margin-top: 1.25rem; }
-.scorecard .race { padding: 1rem 0 0; }
-.total { font-size: var(--bigger); }
-.count { font: 400 var(--small)/1.2 Mukta, sans-serif; }
-.figures th, .figures td { padding: 0.375rem 0.25rem; border-bottom: 1px solid var(--line); }
-.figures th:not(:first-child), .figures td { width: 2.25rem; text-align: right; font-weight: 400; }
-.figures th:last-child, .figures td:last-child { width: 3.25rem; }
-.figures strong { font-weight: 600; }
+.scorecard { padding: 1rem 1rem 0; }
+.scorecard .race { padding: 0 0 1rem; }
+.innings { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-top: 1.5rem; padding-bottom: 0.8rem; border-bottom: 0.2rem solid var(--pune); }
+.innings:first-of-type { margin-top: 0; }
+.innings.che { border-color: var(--chennai); }
+.innings h3 { font-size: var(--bigger); }
+.innings p { color: var(--mist); }
+.innings strong { font: 800 3rem/0.85 var(--display); }
+.figures td, .figures th { padding: 0.375rem 0.25rem; border-bottom: 1px solid var(--line); }
+.figures td, .figures th:not(:first-child) { width: 3.1rem; text-align: right; }
+.figures th:first-child { padding-left: 0; }
+.figures td { font: 600 1.25rem/1 var(--display); }
 .figures abbr { text-decoration: none; }
 .figures tbody th { font-weight: 600; }
+.figures tbody button { width: 100%; padding: 0.25rem 0; border-radius: 0; background: none; color: inherit; line-height: 1.3; text-align: left; }
+.best { color: var(--saffron); }
 .how { display: block; font-size: var(--small); font-weight: 400; color: var(--mist); }
-.more { margin: 0.5rem 0.25rem 1rem; }
+.more { margin: 0.75rem 0 1rem; }
 .more dt { margin-top: 0.5rem; font-size: var(--small); font-weight: 600; color: var(--mist); }
 .to-come { margin-top: 1rem; }
+
+/* The card of one batter. On a phone it comes up from the bottom. */
+.batter { width: 100%; max-width: 32rem; max-height: 90svh; margin: auto auto 0; padding: 0 0 calc(1.2rem + env(safe-area-inset-bottom)); border: 1px solid var(--line); border-radius: 0.75rem 0.75rem 0 0; background: var(--panel); color: var(--ivory); }
+.batter::backdrop { background: var(--night); opacity: 0.8; }
+.batter > :not(.batter-head) { margin-left: 1.2rem; margin-right: 1.2rem; }
+.batter-head { position: relative; overflow: hidden; padding: 1.2rem; border-bottom: 0.2rem solid var(--saffron); background: var(--raised); }
+.batter-head h2 { margin-bottom: 0.8rem; font-size: var(--bigger); }
+.batter-head p { font: 600 1.6rem/1 var(--display); }
+.batter-head strong { font: 800 6rem/0.8 var(--display); color: var(--saffron); }
+.batter dl { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 0.5rem; margin-top: 1.1rem; }
+.batter dl div { display: flex; flex-direction: column-reverse; }
+.batter dt { color: var(--mist); }
+.batter dd { margin: 0; font: 800 2.1rem/1 var(--display); }
+.batter h3 { margin-top: 1rem; }
+.scoring { display: flex; gap: 2px; margin-top: 0.4rem; }
+.scoring li { min-width: 1.5rem; flex-basis: 0; text-align: center; }
+.scoring b { display: block; background: var(--line); font: 800 1.2rem/2.4rem var(--display); }
+.scoring .in4 b { background: var(--ivory); color: var(--night); }
+.scoring .in6 b { background: var(--saffron); color: var(--night); }
+.scoring span { font-size: var(--small); color: var(--mist); }
+.batter > button { margin-top: 1.2rem; }
 
 /* Ask the match */
 .ask label { font-weight: 600; }
 .examples { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
 .examples button { padding: 0 0.75rem; font-weight: 400; box-shadow: inset 0 0 0 1px var(--mist); }
 .examples [aria-disabled='true'] { opacity: 0.7; cursor: default; }
-.answer:not(:empty) { margin-top: 0.75rem; padding: 0.75rem; background: var(--raised); border-radius: 0.75rem; overflow-wrap: anywhere; }
-.answer .asked { font-size: var(--small); color: var(--mist); }
+.answer:not(:empty) { margin-top: 1rem; font: 600 1.45rem/1.25 var(--display); overflow-wrap: anywhere; }
+.answer .asked { font: 400 var(--small)/1.5 Mukta, sans-serif; color: var(--mist); }
 
 .mic { display: grid; place-items: center; width: 44px; padding: 0; }
 .mic[aria-pressed='true'] { background: var(--red); color: var(--night); box-shadow: none; }
 
 /* Chat */
-.messages { max-height: 20rem; margin-top: 0.5rem; overflow-y: auto; overscroll-behavior: contain; background: var(--raised); border-radius: 0.75rem; }
-.messages li { padding: 0.5rem 0.75rem; overflow-wrap: anywhere; }
-.messages li.mine { box-shadow: inset 4px 0 0 var(--saffron); }
+.messages { max-height: 20rem; margin-top: 0.5rem; overflow-y: auto; overscroll-behavior: contain; }
+.messages li { padding: 0.4rem 0.75rem 0.4rem 0; overflow-wrap: anywhere; }
+.messages p { line-height: 1.35; }
+.messages .mine strong { color: var(--saffron); }
 .messages time { font-size: var(--small); color: var(--mist); }
 .chat form { margin-top: 0.75rem; }
 .chat label { font-weight: 600; }
@@ -310,7 +345,12 @@ tr.me th { font-weight: 600; }
   .tabs [aria-selected='true'] { color: var(--ivory); box-shadow: inset 0 -0.2rem var(--saffron); }
   .panel { margin: 1.25rem 0; padding: 1.25rem; }
   .rail .panel:first-child { margin-top: 0; }
-  .this-over, .crease, .moments, .race, .feed { padding-left: 0; padding-right: 0; }
+  .crease { gap: 1rem; }
+  .crease button { min-height: 12rem; padding: 1.25rem; }
+  .crease strong { font-size: 6rem; }
+  .crease button::before { font-size: 9rem; }
+  .batter { margin: auto; border-radius: 0.75rem; }
+  .this-over, .crease, .scorecard, .moments, .race, .feed { padding-left: 0; padding-right: 0; }
   .moments ul { margin-left: 0; margin-right: 0; padding-left: 0; scrollbar-width: thin; }
   .predict { padding: 1.1rem 1.2rem 1.2rem; border-radius: 0.75rem; }
   .predict button { min-height: 4.6rem; font-size: 2.3rem; }

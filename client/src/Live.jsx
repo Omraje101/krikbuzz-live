@@ -4,8 +4,8 @@ import Moments from './Moments.jsx';
 import Feed from './Feed.jsx';
 import { momentsOf, overKey } from './story.js';
 
-/** The Live view. balls: this match, oldest first, at least one. children: the race chart. */
-export default function Live({ balls, children }) {
+/** The Live view. balls: this match, oldest first, at least one. onBatter: see Crease. children: the race chart. */
+export default function Live({ balls, onBatter, children }) {
   const [filter, setFilter] = useState('all');
   const [showAll, setShowAll] = useState(false); // also the overs before the last six
   const [toggled, setToggled] = useState({});    // the overs the fan opened (true) or closed (false) by hand
@@ -31,8 +31,8 @@ export default function Live({ balls, children }) {
 
   return (
     <>
+      <Crease ball={latest} onBatter={onBatter} />
       <ThisOver balls={balls} />
-      <Crease ball={latest} />
       <Moments moments={moments} onPick={goToOver} />
       {children}
       <div ref={feed}>

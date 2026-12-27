@@ -5,6 +5,7 @@ import { useMatch } from './useMatch.js';
 import { Panel, Tabs, useWide } from './Tabs.jsx';
 import Stadium from './Stadium.jsx';
 import Moment from './Moment.jsx';
+import BatterCard from './BatterCard.jsx';
 import Live from './Live.jsx';
 import Race from './Race.jsx';
 import Scoreboard, { MiniScore } from './Scoreboard.jsx';
@@ -29,6 +30,7 @@ export default function MatchView({ matchId, session, install, newVersion, loggi
   const wide = useWide();
   const online = useOnline();
   const [tab, setTab] = useState(null); // null: nothing chosen yet, which shows Live
+  const [batter, setBatter] = useState(null); // { innings, name }: whose card is open
   const views = useRef(null);
   const [hero, isPast] = usePast();
   const picks = usePredictions({ matchId, ball: balls[0], board, session, loggingIn, onLogin, onLoggedOut });
@@ -48,6 +50,10 @@ export default function MatchView({ matchId, session, install, newVersion, loggi
   // Opened without internet: the saved scorecard is what there is to see, so start there.
   const onlySaved = status === 'error' && saved && balls.length === 0;
   useEffect(() => { if (onlySaved) setTab((chosen) => chosen ?? 'card'); }, [onlySaved]);
+
+  // The same players come back in the next match, but this card was about the old one.
+  const loop = saved?.card.loop;
+  useEffect(() => setBatter(null), [loop]);
 
   function select(id) {
     setTab(id);
@@ -116,10 +122,10 @@ export default function MatchView({ matchId, session, install, newVersion, loggi
           <Panel {...panel('live')}>
             {/* key: a new match starts with every over closed again */}
             {story
-              ? <Live key={story[0].loop} balls={story}>{chart}</Live>
+              ? <Live key={story[0].loop} balls={story} onBatter={setBatter}>{chart}</Live>
               : <><NoBalls {...{ status, match, retryNow, isAdmin, session, onLoggedOut, saved }} />{onlySaved && race && chart}</>}
           </Panel>
-          <Panel {...panel('card')}><Scorecard saved={saved} age={age} error={cardError} retry={loadCard} offline={away}>{onlySaved && race && chart}</Scorecard></Panel>
+          <Panel {...panel('card')}><Scorecard saved={saved} age={age} error={cardError} retry={loadCard} offline={away} onBatter={setBatter}>{onlySaved && race && chart}</Scorecard></Panel>
         </div>
         <div className="rail">
           <Panel {...panel('ask')}>
@@ -140,6 +146,10 @@ export default function MatchView({ matchId, session, install, newVersion, loggi
           </Panel>
         </div>
       </div>
+
+      {batter && saved && (
+        <BatterCard who={batter} card={saved.card} balls={whole?.[0].loop === saved.card.loop ? whole : null} onClose={() => setBatter(null)} />
+      )}
 
       {/* Always under the thumb. While typing a message or a question the bar makes room. */}
       {!wide && <div className="dock">{!['chat', 'ask'].includes(selected) && predict}{tabs}</div>}

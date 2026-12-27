@@ -1,7 +1,7 @@
 import { TEAMS } from '../../server/teams.js';
 import { describe, plural, situation } from './match.js';
 import { ballsToCome } from './picks.js';
-import { overKey } from './story.js';
+import { overKey, surname } from './story.js';
 
 /** The score over the stadium. children: the connection status, next to the team's name. */
 export default function Scoreboard({ ball, children }) {
@@ -54,35 +54,31 @@ export function ThisOver({ balls }) {
 
   return (
     <section className="this-over" aria-label="This over">
-      <h3>This over</h3>
+      <h3>{surname(ball.bowler)} bowling, over {ball.over}</h3>
       <ol className="over">
         {over.map((b) => <li key={b.seq}><Mark ball={b} /><span className="sr-only">{describe(b).text}</span></li>)}
         {Array.from({ length: ballsToCome(ball, over) }, (_, i) => <li key={`empty${i}`} className="mark empty" aria-hidden="true" />)}
       </ol>
+      <dl className="rates">
+        <div><dt>Run rate</dt><dd>{ball.score.runRate.toFixed(2)}</dd></div>
+        {ball.score.target !== null && <div><dt>Target</dt><dd>{ball.score.target}</dd></div>}
+      </dl>
     </section>
   );
 }
 
-/** The two batters and the bowler. */
-export function Crease({ ball }) {
-  const { score } = ball;
+/** The two batters. onBatter({ innings, name }): show the batter's card. */
+export function Crease({ ball, onBatter }) {
+  const { batters, innings } = ball.score;
+  if (batters.length === 0) return null; // all out
   return (
     <section className="crease" aria-label="At the crease">
-      <h3>At the crease</h3>
-      {score.batters.length === 0 && <p>All out</p>}
-      <ul className="players">
-        {score.batters.map((b, i) => (
-          <li key={b.name}>
-            <span>{b.name}{i === 0 && <em> on strike</em>}</span>
-            <span><strong>{b.runs}</strong> ({b.balls}<span className="sr-only"> {b.balls === 1 ? 'ball' : 'balls'}</span>)</span>
-          </li>
-        ))}
-        <li><span>{ball.bowler}</span><em>bowling</em></li>
-      </ul>
-      <dl className="rates">
-        <div><dt>Run rate</dt><dd>{score.runRate.toFixed(2)}</dd></div>
-        <div><dt>Target</dt><dd>{score.target ?? 'Not set'}</dd></div>
-      </dl>
+      {batters.map((b, i) => (
+        <button key={b.name} className={i === 0 ? 'on-strike' : ''} data-name={surname(b.name)} onClick={() => onBatter({ innings, name: b.name })}>
+          <span className="figures-line"><strong>{b.runs}</strong> <small>off {b.balls}</small></span>
+          <span>{b.name}{i === 0 && ', on strike'}</span>
+        </button>
+      ))}
     </section>
   );
 }
