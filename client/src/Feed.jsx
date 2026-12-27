@@ -1,42 +1,77 @@
-import { Fragment } from 'react';
-import { breakText, describe } from './match.js';
+import { Fragment, useMemo } from 'react';
+import { breakText, describe, plural } from './match.js';
 import { Mark } from './Scoreboard.jsx';
 import Summary, { Ai } from './Summary.jsx';
+import { overKey, oversOf, surname } from './story.js';
 
-/** wide: on a wide screen the list scrolls by itself, so the scorecard under it is not buried below 150 balls. */
-export default function Feed({ balls, wide }) {
+const FILTERS = [['all', 'All'], ['boundaries', '4s, 6s'], ['wickets', 'Wickets']];
+const SHOWN = 6; // overs, before "Show earlier overs"
+
+/** Every over, newest first. balls: oldest first. An over opens and closes; the current one is open until the fan closes it. */
+export default function Feed({ balls, filter, setFilter, showAll, onShowAll, toggled, onToggle }) {
+  const overs = useMemo(() => oversOf(balls, filter), [balls, filter]);
+  const current = overKey(balls.at(-1));
+  const shown = showAll ? overs : overs.slice(0, SHOWN);
+
   return (
     <section className="feed" aria-labelledby="feed-title">
-      <h2 id="feed-title">Ball by ball</h2>
-      <ol tabIndex={wide ? 0 : undefined} aria-labelledby="feed-title">
-        {balls.map((ball) => (
-          <Fragment key={ball.seq}>
-            {/* Newest first, so "End of over" sits above the ball that ended it. */}
-            {breakText(ball) && <li className="break">{breakText(ball)}{ball.summary && <Summary summary={ball.summary} />}</li>}
-            <FeedRow ball={ball} />
-          </Fragment>
-        ))}
-      </ol>
+      <div className="feed-head">
+        <h2 id="feed-title">Every over</h2>
+        <div className="filters" role="group" aria-label="Which balls to show">
+          {FILTERS.map(([id, name]) => <button key={id} aria-pressed={filter === id} onClick={() => setFilter(id)}>{name}</button>)}
+        </div>
+      </div>
+      {overs.length === 0 && <p>Nothing yet. It will appear here as it happens.</p>}
+      {shown.map((over, i) => (
+        <Fragment key={over.key}>
+          {over.last.innings !== shown[i - 1]?.last.innings && <InningsEnd ball={balls.findLast((b) => b.innings === over.last.innings)} />}
+          <Over over={over} isOpen={toggled[over.key] ?? (over.key === current || filter !== 'all')} onToggle={onToggle} />
+        </Fragment>
+      ))}
+      {overs.length > shown.length && <button className="quiet" onClick={onShowAll}>Show {plural(overs.length - shown.length, 'earlier over')}</button>}
     </section>
   );
 }
 
-function FeedRow({ ball }) {
-  const { kind, text } = describe(ball);
+/** Above the newest over of an innings that has ended. ball: the last one of the innings. */
+function InningsEnd({ ball }) {
+  if (!ball.inningsEnd && !ball.result) return null;
+  return <div className="break"><p>{breakText(ball)}</p>{ball.summary && <Summary summary={ball.summary} />}</div>;
+}
+
+function Over({ over, isOpen, onToggle }) {
+  const { key, bowler, last, runs, wickets, balls } = over;
   return (
-    <li className={`row ${kind}`}>
-      <span className="label">{ball.label}</span>
+    <div className="over-row">
+      <h3>
+        <button aria-expanded={isOpen} data-over={key} onClick={() => onToggle(key, !isOpen)}>
+          <b><span className="sr-only">Over </span>{over.over}</b>
+          <span className="middle">
+            <span className={isOpen ? '' : 'sr-only'}>{surname(bowler)} bowling</span>
+            {!isOpen && balls.toReversed().map((ball) => <Mark key={ball.seq} ball={ball} />)}
+          </span>
+          <span className="sum">{plural(runs, 'run')} <small>{wickets > 0 && `${wickets} out, `}{last.score.runs}/{last.score.wickets}</small></span>
+        </button>
+      </h3>
+      {isOpen && <ol>{balls.map((ball) => <Ball key={ball.seq} ball={ball} />)}</ol>}
+    </div>
+  );
+}
+
+function Ball({ ball }) {
+  const { kind, text } = describe(ball);
+  const isBig = ['four', 'six', 'wicket'].includes(kind);
+  return (
+    <li className={`ball ${kind}`}>
       <Mark ball={ball} />
       <div>
-        <p className="what">{text}</p>
-        <p className="who">{ball.bowler} to {ball.striker}</p>
+        {/* The mark already shows the runs. Say them in words too, for big balls, for screen readers, and until the commentary is here. */}
+        <p className={isBig ? 'what' : ball.commentary ? 'sr-only' : ''}>{text}</p>
+        {ball.commentary
+          ? <p>{ball.commentary} {ball.commentaryBy === 'ai' && <Ai />}</p>
+          : <p>{ball.bowler} to {ball.striker}</p>}
       </div>
-      <span className="after">{ball.score.runs}/{ball.score.wickets}</span>
-      {ball.commentary && (
-        <p className="commentary">
-          {ball.commentary} {ball.commentaryBy === 'ai' && <Ai />}
-        </p>
-      )}
+      <span className="label">{ball.label}</span>
     </li>
   );
 }

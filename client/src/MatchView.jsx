@@ -5,7 +5,9 @@ import { useMatch } from './useMatch.js';
 import { Panel, Tabs, useWide } from './Tabs.jsx';
 import Stadium from './Stadium.jsx';
 import Moment from './Moment.jsx';
-import Scoreboard, { Crease, MiniScore, ThisOver } from './Scoreboard.jsx';
+import Live from './Live.jsx';
+import Race from './Race.jsx';
+import Scoreboard, { MiniScore } from './Scoreboard.jsx';
 import Ask from './Ask.jsx';
 import Chat from './Chat.jsx';
 import Scorecard from './Scorecard.jsx';
@@ -13,18 +15,15 @@ import PredictBar from './PredictBar.jsx';
 import Points from './Points.jsx';
 import { usePredictions } from './usePredictions.js';
 import Leaderboard from './Leaderboard.jsx';
-import Feed from './Feed.jsx';
-import RunChart from './RunChart.jsx';
 import { ballFromCard, thisOver, timeText } from './match.js';
-import { addToOvers } from './overs.js';
-import { dayOf } from './story.js';
+import { dayOf, latestOvers } from './story.js';
 
 const TABS = [['live', 'Live'], ['card', 'Scorecard'], ['points', 'Points'], ['chat', 'Chat'], ['ask', 'Ask']];
 const SHARED = ['live', 'card']; // on a wide screen only these two take turns
 
 export default function MatchView({ matchId, session, install, newVersion, loggingIn, onLogin, onLoggedOut }) {
   const {
-    status, match, balls, whole, wholeError, liveBall, spoken, saved, cardError, loadCard, board, boardError, loadBoard, messages, chatError, loadChat, addMessage, retryNow,
+    status, match, balls, whole, wholeError, race, liveBall, spoken, saved, cardError, loadCard, board, boardError, loadBoard, messages, chatError, loadChat, addMessage, retryNow,
   } = useMatch(matchId);
   const isAdmin = session?.user.role === 'admin'; // only decides what to show; the server checks every request
   const wide = useWide();
@@ -33,7 +32,11 @@ export default function MatchView({ matchId, session, install, newVersion, loggi
   const views = useRef(null);
   const [hero, isPast] = usePast();
   const picks = usePredictions({ matchId, ball: balls[0], board, session, loggingIn, onLogin, onLoggedOut });
-  const overs = useMemo(() => whole?.reduce(addToOvers, null), [whole]);
+  // Every ball of this match, oldest first. Until the whole match is here, or after a gap, the newest overs have to do.
+  const story = useMemo(() => {
+    if (balls.length === 0) return null;
+    return whole?.at(-1)?.seq === balls[0].seq ? whole : latestOvers(balls);
+  }, [whole, balls]);
 
   const away = status === 'error' || (status === 'reconnecting' && !online);
   const label = statusText(status, match, balls);
@@ -57,7 +60,7 @@ export default function MatchView({ matchId, session, install, newVersion, loggi
   const panel = (id) => ({ id, selected, tabbed: !wide || SHARED.includes(id) });
   const statusLine = <p className={`status ${label === 'Live' ? 'live' : ''}`}>{away && saved ? age : label}</p>;
   const batting = ball?.score.batting ?? 'PUN';
-  const chart = <RunChart overs={overs} error={wholeError} />;
+  const chart = <Race race={race} error={wholeError} />;
   // Before the first balls are here we don't know which over is next.
   const predict = match && (balls.length > 0 || match.lastSeq === 0)
     && <PredictBar picks={picks} ball={balls[0]} over={balls.length ? thisOver(balls) : []} away={away} isLoggedIn={Boolean(session)} />;
@@ -111,11 +114,12 @@ export default function MatchView({ matchId, session, install, newVersion, loggi
         <div className="main">
           {wide && tabs}
           <Panel {...panel('live')}>
-            {balls.length > 0
-              ? <><ThisOver balls={balls} />{chart}<Crease ball={balls[0]} /><Feed balls={balls} wide={wide} /></>
-              : <NoBalls {...{ status, match, retryNow, isAdmin, session, onLoggedOut, saved }} />}
+            {/* key: a new match starts with every over closed again */}
+            {story
+              ? <Live key={story[0].loop} balls={story}>{chart}</Live>
+              : <><NoBalls {...{ status, match, retryNow, isAdmin, session, onLoggedOut, saved }} />{onlySaved && race && chart}</>}
           </Panel>
-          <Panel {...panel('card')}><Scorecard saved={saved} age={age} error={cardError} retry={loadCard} offline={away} /></Panel>
+          <Panel {...panel('card')}><Scorecard saved={saved} age={age} error={cardError} retry={loadCard} offline={away}>{onlySaved && race && chart}</Scorecard></Panel>
         </div>
         <div className="rail">
           <Panel {...panel('ask')}>
@@ -172,7 +176,7 @@ function statusText(status, match, balls) {
 
 /** What the Live view says before it has a ball to show. */
 function NoBalls({ status, match, retryNow, isAdmin, session, onLoggedOut, saved }) {
-  if (status === 'error' && saved) return <p className="offline">You are offline. Ball by ball needs the internet. The scorecard is saved on this device.</p>;
+  if (status === 'error' && saved) return <p className="offline">You are offline. Ball by ball needs the internet. The scorecard and the race are saved on this device.</p>;
   if (status === 'error') {
     return (
       <div className="placeholder">

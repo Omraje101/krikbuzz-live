@@ -10,7 +10,7 @@ function howOut({ out, bowler }) {
 
 /**
  * saved: { card, savedAt }, from GET /scorecard and then kept up to date ball by ball. null while loading.
- * offline: there is no connection, so a missing card can't be loaded. age: a sentence about how old the card is, or null while it is live. children: the run chart.
+ * offline: there is no connection, so a missing card can't be loaded. age: a sentence about how old the card is, or null while it is live. children: the race chart, only when nothing else can be shown.
  */
 export default function Scorecard({ saved, age, error, retry, offline, children }) {
   const card = saved?.card;

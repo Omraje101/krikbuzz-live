@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { playMatch } from '../server/engine.js';
 import { addToCard, newCard } from '../server/scorecard.js';
-import { addToMatch, beforeMatch, dayOf, missedOf, momentsOf, oversOf, raceOf, runsAfter, scoringOf } from '../client/src/story.js';
+import { addToMatch, beforeMatch, dayOf, latestOvers, missedOf, momentsOf, oversOf, raceOf, runsAfter, scoringOf } from '../client/src/story.js';
 
 const SEEDS = [2, 7, 10, 16, 24, 29];
 const match = (seed, before = 0) => playMatch(seed).balls.map((b, index) => ({ ...b, index, seq: before + index + 1 }));
@@ -44,6 +44,7 @@ test('big moments: every wicket and six once, and a fifty for each batter who ha
     assert.equal(count('wicket'), sum(card.innings, 'wickets'));
     assert.equal(count('six'), sum(batters, 'sixes'));
     assert.equal(count('fifty'), batters.reduce((total, b) => total + Math.floor(b.runs / 50), 0));
+    assert.ok(momentsOf(balls.slice(60)).every((m) => m.kind !== 'fifty'));
     assert.equal(new Set(moments.map((m) => m.id)).size, moments.length); // React needs different keys
   }
 });
@@ -89,5 +90,16 @@ test('the sky goes from afternoon to night, and changes only once in an over', (
     assert.equal(days[0], 0);
     assert.ok(days.every((d, i) => d >= 0 && d <= 1 && (i === 0 || d >= days[i - 1])));
     assert.ok(new Set(days).size <= 42);
+  }
+});
+
+test('before the whole match is here: only this match, and no over with wrong runs', () => {
+  const before = match(10).map((b) => ({ ...b, loop: 1 })), balls = match(2, before.length).map((b) => ({ ...b, loop: 2 }));
+  const all = [...before, ...balls], whole = oversOf(balls);
+  for (let end = before.length + 1; end <= all.length; end += 1) {
+    const shown = latestOvers(all.slice(Math.max(0, end - 50), end).reverse());
+    assert.equal(shown.at(-1), all[end - 1]);
+    assert.ok(shown.every((b) => b.loop === 2));
+    for (const over of oversOf(shown).slice(1)) assert.equal(over.runs, whole.find((o) => o.key === over.key).runs);
   }
 });
