@@ -57,7 +57,7 @@ export function situation(ball, teams) {
   if (target !== null) {
     return `Need ${target - runs} from ${plural(ballsLeft, 'ball')}`;
   }
-  if (ball.inningsEnd) return `Innings break. ${teams[bowling].name} need ${runs + 1} to win`;
+  if (ball.inningsEnd) return `Innings break. ${teams[bowling].name.split(' ')[0]} need ${runs + 1} to win`;
   return `Batting first, scoring ${runRate.toFixed(1)} an over`;
 }
 

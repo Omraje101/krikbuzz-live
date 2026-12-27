@@ -31,7 +31,7 @@ function connect(port) {
   const connection = connectToMatch({
     base: `http://localhost:${port}`, matchId: 'demo',
     onMatch() {}, onBall: (b, { replayed }) => { log.seqs.push(b.seq); if (replayed) log.replayed.push(b); },
-    onStatus: (s) => log.statuses.push(s), onReset: () => { log.resets++; log.seqs = []; },
+    onStatus: (s) => { log.statuses.push(s); if (s === 'reconnecting') log.droppedAt ??= log.seqs.at(-1); }, onReset: () => { log.resets++; log.seqs = []; },
   });
   return { ...connection, log };
 }
@@ -80,8 +80,8 @@ test('after a server restart the client reconnects and misses nothing', async ()
     assertNoGaps(fan.log.seqs);
     assert.equal(fan.log.resets, 0);
     // "You missed N balls" counts the balls bowled while we were away, not the live ones after it.
-    const replayed = fan.log.replayed.filter((b) => b.seq > before);
-    assert.equal(replayed[0].seq, before + 1);
+    const replayed = fan.log.replayed.filter((b) => b.seq > fan.log.droppedAt);
+    assert.equal(replayed[0].seq, fan.log.droppedAt + 1);
     assertNoGaps(replayed.map((b) => b.seq));
     assert.equal(missedOf(replayed).balls, replayed.length);
     assert.ok(replayed.length >= 40 && replayed.at(-1).seq < fan.log.seqs.at(-1));

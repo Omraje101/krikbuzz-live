@@ -15,7 +15,7 @@ export function lockText(ball, over) {
 /** The question on the bar. next: from nextOver. */
 export function questionText(ball, next) {
   if (!ball || ball.result) return 'First over: how many runs?';
-  if (next.innings !== ball.innings) return 'Chase, first over: how many runs?';
+  if (next.innings !== ball.innings) return 'Chase over 1: how many runs?';
   return 'Next over: how many runs?';
 }
 
