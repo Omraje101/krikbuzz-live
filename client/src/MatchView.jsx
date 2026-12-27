@@ -84,7 +84,7 @@ export default function MatchView({ matchId, session, install, newVersion, onLog
           )}
         </div>
         {ball ? <Scoreboard ball={ball}>{statusLine}</Scoreboard> : statusLine}
-        <Moment ball={liveBall} card={saved?.card} />
+        <Moment ball={liveBall} card={saved?.card} latest={ball?.seq} />
       </section>
       {ball && <MiniScore ball={ball} shown={isPast} />}
 

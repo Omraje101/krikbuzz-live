@@ -23,6 +23,9 @@ const DAY = [
 const FROM = -2.35, TO = 2.35, STEP = 0.05;
 const CAMERA = { height: 36, back: 100, tilt: 0.215 };
 const SIN = Math.sin(CAMERA.tilt), COS = Math.cos(CAMERA.tilt);
+// Seconds from the bowler's hand to the bat, and from the bat to where the ball lands. Moment.jsx waits for the same times.
+export const BOWLED = 0.42;
+export const FLIGHT = { six: 0.75, four: 0.85, wicket: 0.25, run: 0.75 };
 const TOO_CLOSE = 12;  // metres in front of the camera; nearer things would look wrong
 const MARGIN = 0.06;   // the hidden picture is a bit larger than the screen, so it can move and zoom
 
@@ -308,7 +311,6 @@ export function createStadium(canvas, { calm = false } = {}) {
 
   // ---------- what moves ----------
 
-  const BOWLED = 0.42; // seconds from the bowler's hand to the bat
 
   /** Where the ball is, this many seconds after it left the bowler's hand. */
   function ballAt(seconds) {
@@ -485,7 +487,7 @@ export function createStadium(canvas, { calm = false } = {}) {
       random();
       const angle = (random() * 2 - 1) * ({ six: 0.62, four: 1.05 }[kind] ?? 1.9);
       const distance = { six: 112, four: 62, wicket: 1.6 }[kind] ?? [7, 30, 44, 54][Math.min(3, runs)];
-      shot = { kind, angle, distance, seconds: { six: 1.35, four: 0.95, wicket: 0.25 }[kind] ?? 0.75, start: performance.now(), done: false };
+      shot = { kind, angle, distance, seconds: FLIGHT[kind], start: performance.now(), done: false };
       if (!request) lastFrame = shot.start; // it was resting, so the time since the last frame means nothing
       wake();
     },

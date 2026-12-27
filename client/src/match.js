@@ -61,6 +61,11 @@ export function situation(ball, teams) {
   return `Batting first, scoring ${runRate.toFixed(1)} an over`;
 }
 
+// SIX and OUT: how long after its ball the wipe starts, and how long it takes. The next ball comes after 2.5 s, so it must be
+// over by 2.4 s. A six has just landed and its fireworks have started; for a wicket the stumps have fallen.
+export const SWEEP_WAIT_MS = { six: 1350, wicket: 1150 };
+export const SWEEP_MS = 1000;
+
 /** The line under SIX or OUT. card: the scorecard after this ball. Without it only the name is shown. */
 export function momentText(ball, card) {
   const batter = card?.seq === ball.seq && card.innings[ball.innings - 1].batters.find((b) => b.name === ball.striker);

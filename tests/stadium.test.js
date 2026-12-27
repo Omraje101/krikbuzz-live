@@ -1,7 +1,8 @@
 // The stadium with a pretend canvas and a pretend clock. The tests can't see the picture; they check what is drawn and when.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createStadium } from '../client/src/stadium.js';
+import { SWEEP_MS, SWEEP_WAIT_MS } from '../client/src/match.js';
+import { BOWLED, createStadium, FLIGHT } from '../client/src/stadium.js';
 
 /** A canvas that counts its calls and refuses numbers that a real one would refuse. */
 function pretendCanvas(calls) {
@@ -111,6 +112,13 @@ test('less motion: one still picture for each change, and no balls', () => {
   assert.equal(w.run(2), 0);
   w.stadium.set(0.6, 1);
   assert.equal(w.run(2), 1);
+});
+
+test('SIX and OUT start after the ball has landed and are over before the next ball', () => {
+  for (const kind of ['six', 'wicket']) {
+    assert.ok(SWEEP_WAIT_MS[kind] > (BOWLED + FLIGHT[kind]) * 1000);
+    assert.ok(SWEEP_WAIT_MS[kind] + SWEEP_MS <= 2400);
+  }
 });
 
 test('no canvas: it says so at once, and Stadium.jsx leaves the plain background', () => {

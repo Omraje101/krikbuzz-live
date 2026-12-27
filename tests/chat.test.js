@@ -53,6 +53,13 @@ const run = (name, options, fn) => test(name, async () => {
   const app = await start(options);
   try { await fn(app); } finally { await app.close(); }
 });
+/** Waits for something to happen, instead of a fixed time that is too short on a busy computer. */
+async function until(happened) {
+  for (const end = Date.now() + 10_000; !happened();) {
+    assert.ok(Date.now() < end, 'it never happened');
+    await sleep(5);
+  }
+}
 async function quiet(fn) { // catches log lines, so tests can check them
   const lines = [], real = console.warn;
   console.warn = (...a) => lines.push(a.join(' '));
@@ -180,7 +187,9 @@ test('moderation falls back to the word list on a timeout, an error or a strange
 });
 
 test('a late "block" removes the message from the database and from every screen; a late "allow" does not', async () => {
-  const llm = fakeLlm(async ({ data }) => { await sleep(150); return data.message.includes('nasty') ? 'block' : 'allow'; });
+  let decide;
+  const decided = new Promise((resolve) => { decide = resolve; }); // the AI thinks until the test lets it answer
+  const llm = fakeLlm(async ({ data }) => { await decided; return data.message.includes('nasty') ? 'block' : 'allow'; });
   const app = await start({ moderate: createModerator({ llm, waitMs: 30 }) });
   try {
     const token = await app.fan('asha');
@@ -188,9 +197,9 @@ test('a late "block" removes the message from the database and from every screen
     await quiet(async () => {
       const [bad, fine] = [await app.say(token, 'something nasty'), await app.say(token, 'something fine')];
       assert.deepEqual([bad.status, fine.status], [201, 201]); // shown at first
-      await sleep(20);
       assert.equal((await app.history()).length, 2);
-      await sleep(250);
+      decide();
+      for (const got of [one, two]) await until(() => got.some((m) => m.type === 'chat-removed'));
       assert.deepEqual((await app.history()).map((m) => m.text), ['something fine']);
       for (const got of [one, two]) {
         assert.deepEqual(got.filter((m) => m.type === 'chat-removed'), [{ type: 'chat-removed', matchId: 'demo', id: bad.message.id }]);

@@ -81,7 +81,7 @@ button.link { padding: 0; background: none; color: var(--ivory); text-decoration
 .status.live::before { border: 0; background: var(--red); }
 .figure { display: flex; align-items: flex-end; gap: 1rem; margin: 0.35rem 0 0.15rem; }
 /* The more characters the score has, the smaller they are: 200/10 also fits on the narrowest phone. */
-.digits { display: flex; font: 800 min(8.2rem, calc((100vw - 7rem) / (var(--length) * 0.44)))/0.82 var(--display); letter-spacing: -0.02em; }
+.digits { display: flex; font: 800 min(8.2rem, calc((100vw - 7rem) / (var(--length) * 0.44)))/0.82 var(--display); letter-spacing: -0.02em; margin-right: 0.09em; }
 .digits span { overflow: hidden; margin: 0 -0.09em 0 -0.03em; padding: 0 0.09em 0 0.03em; }
 .digits .slash { margin-left: 0.06em; margin-right: 0; padding: 0; overflow: visible; color: var(--saffron); font-weight: 600; }
 .digits i { display: inline-block; font-style: normal; animation: roll 0.5s cubic-bezier(0.2, 0.9, 0.3, 1); }
@@ -95,17 +95,17 @@ button.link { padding: 0; background: none; color: var(--ivory); text-decoration
 .bars i { display: block; height: 100%; background: var(--ivory); transition: width 0.6s; }
 .bars .made i { background: var(--saffron); }
 
-/* SIX and OUT: a light edge and then the colour sweep over the picture, 1.4 seconds in all */
+/* SIX and OUT: a light edge and then the colour sweep over the picture. --sweep: the whole time, from match.js */
 .moment, .moment::before, .moment div { position: absolute; inset: 0; }
 .moment { z-index: 4; pointer-events: none; color: var(--night); }
-.moment::before { content: ''; background: var(--ivory); animation: sweep 1.33s cubic-bezier(0.75, 0, 0.2, 1) both; }
-.moment div { display: grid; align-content: center; justify-items: center; padding: 1rem; background: var(--saffron); text-align: center; animation: sweep 1.33s 0.07s cubic-bezier(0.75, 0, 0.2, 1) both; }
+.moment::before { content: ''; background: var(--ivory); animation: sweep calc(var(--sweep) * 0.95) cubic-bezier(0.75, 0, 0.2, 1) both; }
+.moment div { display: grid; align-content: center; justify-items: center; padding: 1rem; background: var(--saffron); text-align: center; animation: sweep calc(var(--sweep) * 0.95) calc(var(--sweep) * 0.05) cubic-bezier(0.75, 0, 0.2, 1) both; }
 .moment.wicket div { background: var(--red); }
 .moment strong { font: 800 clamp(11rem, 38vw, 24rem)/0.8 var(--display); letter-spacing: -0.03em; }
 .moment p { margin-top: 1.2rem; font: 800 clamp(1.6rem, 4vw, 3rem)/1.1 var(--display); }
 @keyframes sweep {
   0% { clip-path: polygon(-40% 0, -40% 0, -60% 100%, -60% 100%); }
-  28%, 68% { clip-path: polygon(-40% 0, 130% 0, 110% 100%, -60% 100%); }
+  25%, 72% { clip-path: polygon(-40% 0, 130% 0, 110% 100%, -60% 100%); }
   100% { clip-path: polygon(140% 0, 140% 0, 120% 100%, 120% 100%); }
 }
 
