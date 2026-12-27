@@ -17,7 +17,7 @@ import { listen as listenToSpeech, NOT_HEARD, SpeechRecognition, USE_BROWSER } f
 import { connectToMatch, retryDelay } from '../client/src/connection.js';
 import { addBall, addCommentary, announcement, ballFromCard, breakText, describe, mergeMessages, nextOver, resultText, situation, thisOver } from '../client/src/match.js';
 import { missedOf } from '../client/src/story.js';
-import { ballsToCome, lateText, lockText, newResult, questionText } from '../client/src/picks.js';
+import { ballsToCome, isBeforeMatch, lateText, lockText, newResult, questionText } from '../client/src/picks.js';
 
 const script = playMatch(2).balls.map((b, i) => ({ ...b, seq: i + 1, loop: 1 }));
 
@@ -150,7 +150,7 @@ test('over, chase and announcements are right on every ball of the match', () =>
     if (next?.loop === 1) assert.ok(!script.slice(0, b.seq).some((x) => x.innings === next.innings && x.over === next.over));
     if (next?.loop === 1 && b.overEnd) assert.deepEqual([later[0].innings, later[0].over], [next.innings, next.over]);
     if (next === null) assert.ok(b.innings === 2 && b.over === 20);
-    if (b.overEnd) assert.equal(lockText(b, over), 'Last chance');
+    if (b.overEnd) assert.equal(lockText(b, over), b.result ? 'Until the first ball' : 'Last chance');
     if (b.score.target !== null && !b.result) {
       const [need, left] = situation(b, TEAMS).match(/\d+/g).map(Number);
       assert.equal(need, b.score.target - b.score.runs);
@@ -168,12 +168,23 @@ test('the prediction bar follows the rule of the server on every ball', () => {
     balls = addBall(balls, b);
     const over = thisOver(balls), next = nextOver(b), text = lockText(b, over);
     if (next) assert.ok(isOpen(b, next.innings, next.over) || next.loop > b.loop); // the server still takes a pick for it
-    assert.equal(text === 'Last chance', b.overEnd || b.inningsEnd); // open until the first ball of the over, not closed at the sixth
+    assert.equal(text === 'Last chance', !b.result && (b.overEnd || b.inningsEnd)); // open until the first ball of the over, not closed at the sixth
     if (!b.overEnd && !b.inningsEnd) assert.equal(text.split(' ')[0], String(ballsToCome(b, over)));
     if (next?.innings === 2 && b.innings === 1) assert.match(questionText(b, next), /^Chase/);
   }
   assert.equal(questionText(undefined, nextOver(undefined)), 'First over: how many runs?');
   assert.equal(ballsToCome(undefined, []), 0);
+});
+
+test('before a match has started the prediction is open until the first ball, and nothing counts down', () => {
+  for (const ball of [undefined, script.at(-1)]) { // a new match, and one that has just ended
+    assert.equal(lockText(ball, []), 'Until the first ball');
+    assert.equal(isBeforeMatch(ball), true); // the bar then hides its six marks
+  }
+  for (const ball of script.slice(0, -1)) {
+    assert.equal(isBeforeMatch(ball), false);
+    assert.notEqual(lockText(ball, [ball]), 'Until the first ball');
+  }
 });
 
 test('a pick that waited for the login is sent only if its over is still open', () => {

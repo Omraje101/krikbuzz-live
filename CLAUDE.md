@@ -92,7 +92,7 @@ India AI Open Round 2, Full Stack Developer (Build level). Full brief: `docs/BRI
 - [x] G2 innings summary with 3 highlights (`server/summary.js`)
 - [x] Bonus: PWA with offline scorecard. Also voice "Ask the match" (`client/src/speech.js`)
 - [x] ARCHITECTURE.md, contract test (`scripts/contract-test.js`, also part of `npm test`)
-- [x] New design (docs/ui-kit, not in git), stages 1 and 2: on branch `ui`, not live until it is merged into main
+- [x] New design (docs/ui-kit, not in git), stages 1 and 2, merged on 27 Dec. The tag `before-ui` is the page before it
 - [ ] In README.md, for Om: the "What I checked or changed" column and the test logins
 - **No new features from 25 Dec 2026 on.** Only documents, checks and small fixes. Not built: G1 (Redis), push notifications.
 - `docs/WALKTHROUGH.md` is only on this computer (ignored by git).

@@ -6,15 +6,19 @@ export const BUCKETS = ['0-5', '6-10', '11+'];
 /** Legal balls still to come before the next over begins. over: the balls of the current over. */
 export const ballsToCome = (ball, over) => (!ball || ball.inningsEnd ? 0 : 6 - over.filter((b) => b.legal).length);
 
+/** No ball of the next match has been bowled: nothing is counting down yet. */
+export const isBeforeMatch = (ball) => !ball || Boolean(ball.result);
+
 /** How long the next over stays open. It closes with its own first ball, so after the sixth legal ball there is one last chance. */
 export function lockText(ball, over) {
+  if (isBeforeMatch(ball)) return 'Until the first ball';
   const left = ballsToCome(ball, over);
   return left === 0 ? 'Last chance' : `${plural(left, 'ball')} left`;
 }
 
 /** The question on the bar. next: from nextOver. */
 export function questionText(ball, next) {
-  if (!ball || ball.result) return 'First over: how many runs?';
+  if (isBeforeMatch(ball)) return 'First over: how many runs?';
   if (next.innings !== ball.innings) return 'Chase over 1: how many runs?';
   return 'Next over: how many runs?';
 }

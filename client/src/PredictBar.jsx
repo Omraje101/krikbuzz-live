@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { BUCKETS, ballsToCome, lockText, pointsText, questionText } from './picks.js';
+import { BUCKETS, ballsToCome, isBeforeMatch, lockText, pointsText, questionText } from './picks.js';
 
 /**
  * "Next over: how many runs?" On a phone it is always at the bottom of the screen, on a computer beside the score.
@@ -34,7 +34,7 @@ export default function PredictBar({ picks, ball, over, away, isLoggedIn }) {
           <div className="buckets">
             {BUCKETS.map((bucket) => <button key={bucket} onClick={() => picks.choose(bucket)}>{bucket}<span className="sr-only"> runs</span></button>)}
           </div>
-          {!problem && <div className="ticks" aria-hidden="true">
+          {!problem && !isBeforeMatch(ball) && <div className="ticks" aria-hidden="true">
             {[0, 1, 2, 3, 4, 5].map((i) => <i key={i} className={i < ballsToCome(ball, over) ? 'left' : ''} />)}
           </div>}
         </>
