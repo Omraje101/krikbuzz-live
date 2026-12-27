@@ -10,9 +10,15 @@ const MATCHES = [['demo', 'Demo match'], ['friendly', 'Friendly']];
 export default function App() {
   const { session, logIn, logOut } = useSession();
   const [authMode, setAuthMode] = useState(null); // null | login | signup
+  const [authNote, setAuthNote] = useState(''); // why the login window opened, if there is something to say
   const [matchId, setMatchId] = useState('demo');
   const install = useInstall();
   const isNewVersion = useNewVersion();
+
+  function openLogin(note = '', mode = 'login') {
+    setAuthNote(note);
+    setAuthMode(mode);
+  }
 
   return (
     <>
@@ -26,8 +32,8 @@ export default function App() {
           ? <div className="account"><span className="name">{session.user.name}</span><button className="quiet" onClick={logOut}>Log out</button></div>
           : (
             <div className="account">
-              <button className="quiet" onClick={() => setAuthMode('login')}>Log in</button>
-              <button onClick={() => setAuthMode('signup')}>Sign up</button>
+              <button className="quiet" onClick={() => openLogin()}>Log in</button>
+              <button onClick={() => openLogin('', 'signup')}>Sign up</button>
             </div>
           )}
       </header>
@@ -35,12 +41,12 @@ export default function App() {
       <main>
         {/* The key makes React start fresh for another match, so balls of two matches never mix. */}
         <MatchView key={matchId} matchId={matchId} session={session} install={install}
-          newVersion={isNewVersion} onLogin={() => setAuthMode('login')}
-          onLoggedOut={() => { logOut(); setAuthMode('login'); }} />
+          newVersion={isNewVersion} loggingIn={authMode !== null} onLogin={openLogin}
+          onLoggedOut={() => { logOut(); openLogin('Your login has expired. Please log in again.'); }} />
       </main>
       {/* The key clears the form between login and signup. */}
       {!session && authMode && (
-        <AuthForm key={authMode} mode={authMode} setMode={setAuthMode} onClose={() => setAuthMode(null)}
+        <AuthForm key={authMode} mode={authMode} note={authNote} setMode={setAuthMode} onClose={() => setAuthMode(null)}
           onDone={(next) => { logIn(next); setAuthMode(null); }} />
       )}
 

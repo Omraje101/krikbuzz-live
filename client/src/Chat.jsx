@@ -85,7 +85,7 @@ export default function Chat({ visible, matchId, messages, error, retry, addMess
           <p id="chat-count" className={tooLong ? 'error' : 'count'}>{length} of {MAX_LENGTH} characters{tooLong && '. Please make it shorter'}</p>
           {problem && <p className="error" role="alert">{problem}</p>}
         </form>
-      ) : <button onClick={onLogin}>Log in to chat</button>}
+      ) : <button onClick={() => onLogin()}>Log in to chat</button>}
     </section>
   );
 }

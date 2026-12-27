@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { post } from './api.js';
 
-/** mode is "login" or "signup". A <dialog> lies over the page, keeps the keyboard inside and closes with Escape. */
-export default function AuthForm({ mode, setMode, onDone, onClose }) {
+/** mode is "login" or "signup". note: a sentence above the form, or nothing. A <dialog> lies over the page, keeps the keyboard inside and closes with Escape. */
+export default function AuthForm({ mode, note, setMode, onDone, onClose }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const dialog = useRef(null);
@@ -26,6 +26,7 @@ export default function AuthForm({ mode, setMode, onDone, onClose }) {
   return (
     <dialog className="auth" ref={dialog} aria-labelledby="auth-title" onClose={onClose}>
       <h2 id="auth-title">{title}</h2>
+      {note && <p>{note}</p>}
       <form onSubmit={submit}>
         {signup && (
           <label>Name<input name="name" autoComplete="name" required maxLength={50} autoFocus /></label>

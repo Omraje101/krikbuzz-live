@@ -5,7 +5,7 @@ import { BUCKETS, ballsToCome, lockText, pointsText, questionText } from './pick
  * "Next over: how many runs?" On a phone it is always at the bottom of the screen, on a computer beside the score.
  * picks: from usePredictions. ball: the latest ball, or undefined before the match. over: the balls of the current over.
  */
-export default function PredictBar({ picks, ball, over, away }) {
+export default function PredictBar({ picks, ball, over, away, isLoggedIn }) {
   const { next, pick, choice, sending, problem, result } = picks;
   const bar = useRef(null);
   const isOpen = !away && next && !pick;
@@ -34,16 +34,16 @@ export default function PredictBar({ picks, ball, over, away }) {
           <div className="buckets">
             {BUCKETS.map((bucket) => <button key={bucket} onClick={() => picks.choose(bucket)}>{bucket}<span className="sr-only"> runs</span></button>)}
           </div>
-          <div className="ticks" aria-hidden="true">
+          {!problem && <div className="ticks" aria-hidden="true">
             {[0, 1, 2, 3, 4, 5].map((i) => <i key={i} className={i < ballsToCome(ball, over) ? 'left' : ''} />)}
-          </div>
+          </div>}
         </>
       )}
       {isOpen && choice && (
         <>
           <p>You can't change it afterwards.</p>
           <div className="buckets two">
-            <button className="yes" autoFocus aria-disabled={sending} onClick={picks.confirm}>{sending ? 'Sending...' : 'Send pick'}</button>
+            <button className="yes" autoFocus aria-disabled={sending} onClick={picks.confirm}>{sending ? 'Sending...' : isLoggedIn ? 'Send pick' : 'Log in to send'}</button>
             <button onClick={picks.goBack}>Go back</button>
           </div>
         </>

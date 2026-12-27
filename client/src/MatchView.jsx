@@ -22,7 +22,7 @@ import { dayOf } from './story.js';
 const TABS = [['live', 'Live'], ['card', 'Scorecard'], ['points', 'Points'], ['chat', 'Chat'], ['ask', 'Ask']];
 const SHARED = ['live', 'card']; // on a wide screen only these two take turns
 
-export default function MatchView({ matchId, session, install, newVersion, onLogin, onLoggedOut }) {
+export default function MatchView({ matchId, session, install, newVersion, loggingIn, onLogin, onLoggedOut }) {
   const {
     status, match, balls, whole, wholeError, liveBall, spoken, saved, cardError, loadCard, board, boardError, loadBoard, messages, chatError, loadChat, addMessage, retryNow,
   } = useMatch(matchId);
@@ -32,7 +32,7 @@ export default function MatchView({ matchId, session, install, newVersion, onLog
   const [tab, setTab] = useState(null); // null: nothing chosen yet, which shows Live
   const views = useRef(null);
   const [hero, isPast] = usePast();
-  const picks = usePredictions({ matchId, ball: balls[0], board, session, onLogin, onLoggedOut });
+  const picks = usePredictions({ matchId, ball: balls[0], board, session, loggingIn, onLogin, onLoggedOut });
   const overs = useMemo(() => whole?.reduce(addToOvers, null), [whole]);
 
   const away = status === 'error' || (status === 'reconnecting' && !online);
@@ -60,7 +60,7 @@ export default function MatchView({ matchId, session, install, newVersion, onLog
   const chart = <RunChart overs={overs} error={wholeError} />;
   // Before the first balls are here we don't know which over is next.
   const predict = match && (balls.length > 0 || match.lastSeq === 0)
-    && <PredictBar picks={picks} ball={balls[0]} over={balls.length ? thisOver(balls) : []} away={away} />;
+    && <PredictBar picks={picks} ball={balls[0]} over={balls.length ? thisOver(balls) : []} away={away} isLoggedIn={Boolean(session)} />;
   const tabs = <Tabs tabs={wide ? TABS.filter(([id]) => SHARED.includes(id)) : TABS} selected={selected} select={select} />;
 
   return (

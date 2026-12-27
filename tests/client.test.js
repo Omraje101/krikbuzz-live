@@ -16,7 +16,7 @@ import { TEAMS } from '../server/teams.js';
 import { listen as listenToSpeech, NOT_HEARD, SpeechRecognition, USE_BROWSER } from '../client/src/speech.js';
 import { connectToMatch, retryDelay } from '../client/src/connection.js';
 import { addBall, addCommentary, announcement, ballFromCard, breakText, describe, mergeMessages, nextOver, resultText, situation, thisOver } from '../client/src/match.js';
-import { ballsToCome, lockText, newResult, questionText } from '../client/src/picks.js';
+import { ballsToCome, lateText, lockText, newResult, questionText } from '../client/src/picks.js';
 
 const script = playMatch(2).balls.map((b, i) => ({ ...b, seq: i + 1, loop: 1 }));
 
@@ -167,6 +167,21 @@ test('the prediction bar follows the rule of the server on every ball', () => {
   }
   assert.equal(questionText(undefined, nextOver(undefined)), 'First over: how many runs?');
   assert.equal(ballsToCome(undefined, []), 0);
+});
+
+test('a pick that waited for the login is sent only if its over is still open', () => {
+  for (const b of script) { // a fan picks after this ball and is logged in after any later one
+    const choice = nextOver(b);
+    if (!choice) continue;
+    const sendable = script.filter((later) => later.seq >= b.seq && !lateText({ over: choice }, nextOver(later)));
+    // The server uses the same rule, so what we send it accepts, and what we drop it would have refused.
+    const accepted = script.filter((later) => later.seq >= b.seq && (later.result ? choice.loop > later.loop : choice.loop === later.loop && isOpen(later, choice.innings, choice.over)));
+    if (b.overEnd || b.inningsEnd) assert.deepEqual(sendable.map((x) => x.seq), [b.seq]); // the last chance: one ball later it is gone
+    for (const ball of sendable) assert.ok(accepted.includes(ball));
+  }
+  assert.equal(lateText({ over: { loop: 1, innings: 1, over: 5 } }, { loop: 1, innings: 1, over: 6 }), 'Over 5 has already started, so your pick was not sent.');
+  assert.ok(lateText({ over: { loop: 1, innings: 1, over: 5 } }, { loop: 2, innings: 1, over: 5 })); // the same over of the next match is another over
+  assert.ok(lateText({ over: { loop: 1, innings: 2, over: 20 } }, null)); // the last over of the match
 });
 
 test('a result is shown once: only for a prediction that was waiting before', () => {

@@ -19,6 +19,12 @@ export function questionText(ball, next) {
   return 'Next over: how many runs?';
 }
 
+/** Why a pick can't be sent any more, or null while its over is still open. next: the over that is open now, or null. */
+export function lateText({ over }, next) {
+  if (next && sameOver(over, next)) return null;
+  return `Over ${over.over} has already started, so your pick was not sent.`;
+}
+
 /** The newest of my predictions that was waiting before and has its result now. undefined if there is none. */
 export function newResult(before, now) {
   return now.find((p) => p.status === 'scored' && before.some((old) => old.status === 'waiting' && sameOver(old, p)));

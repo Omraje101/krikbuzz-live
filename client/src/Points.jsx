@@ -7,7 +7,7 @@ export default function Points({ picks, session, onLogin }) {
     <section className="panel" aria-labelledby="points-title">
       <h2 id="points-title">Your points{session && mine && `: ${mine.points}`}</h2>
       <p className="note">Guess the runs of the next over. The right answer is worth 10 points, one step away 3.</p>
-      {!session && <button onClick={onLogin}>Log in to collect points</button>}
+      {!session && <button onClick={() => onLogin()}>Log in to collect points</button>}
       {session && loadError && <p className="error" role="alert">{loadError}</p>}
       {session && !mine && !loadError && <p>Loading your predictions...</p>}
       {mine?.predictions.length === 0 && <p>You have not made a prediction yet.</p>}
