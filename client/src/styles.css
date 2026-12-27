@@ -48,7 +48,7 @@ button.link { padding: 0; background: none; color: var(--ivory); text-decoration
 .top h1 { display: flex; align-items: center; gap: 0.3em; flex: none; font-size: 1.1875rem; line-height: 1; white-space: nowrap; }
 .top h1 span { font-weight: 600; }
 .logo { height: 1.4em; }
-.account { display: flex; align-items: center; min-width: 0; flex: 1; justify-content: flex-end; }
+.account { display: flex; align-items: center; min-width: 0; flex: 1 1 9rem; justify-content: flex-end; }
 .account button { flex: none; padding: 0 0.75rem; }
 .account .quiet { box-shadow: none; }
 .account .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -111,7 +111,7 @@ button.link { padding: 0; background: none; color: var(--ivory); text-decoration
 }
 
 /* The score in one line, once the hero has scrolled away */
-.mini { position: fixed; z-index: 4; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 0.9rem; height: 2.875rem; padding: 0 1rem; border-bottom: 3px solid var(--saffron); background: var(--panel); font: 800 1.7rem/1 var(--display); white-space: nowrap; transform: translateY(-110%); transition: transform 0.25s; }
+.mini { position: fixed; z-index: 4; top: 0; left: 0; right: 0; display: flex; overflow: hidden; align-items: center; gap: 0.9rem; height: 2.875rem; padding: 0 1rem; border-bottom: 3px solid var(--saffron); background: var(--panel); font: 800 1.7rem/1 var(--display); white-space: nowrap; transform: translateY(-110%); transition: transform 0.25s; }
 .mini.shown { transform: none; }
 .mini span { font-size: 1.15rem; font-weight: 600; }
 .mini span:last-child:not(:first-child) { margin-left: auto; }
@@ -219,7 +219,8 @@ footer { padding: 2rem 1rem 14rem; text-align: center; font-size: var(--small); 
 
 /* Points and leaderboard */
 .picks:not(:empty) { margin-top: 0.75rem; }
-.picks li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.375rem 0; }
+.picks li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; padding: 0.375rem 0; }
+.picks span { white-space: nowrap; } /* "6-10" must not break at its hyphen */
 .picks .won { font-weight: 600; }
 table { width: 100%; margin-top: 0.5rem; border-collapse: collapse; }
 th, td { padding: 0.5rem 0.25rem; text-align: left; font-variant-numeric: tabular-nums; }
@@ -232,7 +233,7 @@ tr.me th { font-weight: 600; }
 /* Scorecard */
 .scorecard { padding: 1rem 1rem 0; }
 .scorecard .race { padding: 0 0 1rem; }
-.innings { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-top: 1.5rem; padding-bottom: 0.8rem; border-bottom: 0.2rem solid var(--pune); }
+.innings { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-top: 1.5rem; padding-bottom: 0.8rem; border-bottom: 0.2rem solid var(--pune); }
 .innings:first-of-type { margin-top: 0; }
 .innings.che { border-color: var(--chennai); }
 .innings h3 { font-size: var(--bigger); }
