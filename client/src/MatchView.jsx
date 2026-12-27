@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { post } from './api.js';
 import { useOnline } from './pwa.js';
 import { useMatch } from './useMatch.js';
 import { Panel, Tabs, useWide } from './Tabs.jsx';
 import Stadium from './Stadium.jsx';
 import Moment from './Moment.jsx';
+import Missed from './Missed.jsx';
 import BatterCard from './BatterCard.jsx';
 import Live from './Live.jsx';
 import Race from './Race.jsx';
@@ -24,7 +26,7 @@ const SHARED = ['live', 'card']; // on a wide screen only these two take turns
 
 export default function MatchView({ matchId, session, install, newVersion, loggingIn, onLogin, onLoggedOut }) {
   const {
-    status, match, balls, whole, wholeError, race, liveBall, spoken, saved, cardError, loadCard, board, boardError, loadBoard, messages, chatError, loadChat, addMessage, retryNow,
+    status, match, balls, whole, wholeError, race, liveBall, missed, clearMissed, spoken, saved, cardError, loadCard, board, boardError, loadBoard, messages, chatError, loadChat, addMessage, retryNow,
   } = useMatch(matchId);
   const isAdmin = session?.user.role === 'admin'; // only decides what to show; the server checks every request
   const wide = useWide();
@@ -61,6 +63,13 @@ export default function MatchView({ matchId, session, install, newVersion, loggi
     // On a phone the score fills the screen. Live begins with it; for the other views go past it.
     if (id === 'live') window.scrollTo(0, 0);
     else views.current.scrollIntoView();
+  }
+  function seeMissed() {
+    clearMissed();
+    flushSync(() => setTab('live')); // a hidden view can't be scrolled to, so show it first
+    const button = views.current.querySelector('[data-over]');
+    button.closest('.feed').scrollIntoView();
+    button.focus({ preventScroll: true }); // the button that was pressed is gone
   }
   const selected = wide && !SHARED.includes(tab) ? 'live' : tab ?? 'live';
   const panel = (id) => ({ id, selected, tabbed: !wide || SHARED.includes(id) });
@@ -147,6 +156,7 @@ export default function MatchView({ matchId, session, install, newVersion, loggi
         </div>
       </div>
 
+      <Missed missed={missed} onSee={seeMissed} onClose={() => { clearMissed(); hero.current.focus({ preventScroll: true }); }} />
       {batter && saved && (
         <BatterCard who={batter} card={saved.card} balls={whole?.[0].loop === saved.card.loop ? whole : null} onClose={() => setBatter(null)} />
       )}

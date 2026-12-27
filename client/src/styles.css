@@ -116,6 +116,15 @@ button.link { padding: 0; background: none; color: var(--ivory); text-decoration
 .mini span { font-size: 1.15rem; font-weight: 600; }
 .mini span:last-child:not(:first-child) { margin-left: auto; }
 
+/* "You missed 12 balls", at the top, so it never hides the score or the prediction bar */
+.toast { position: fixed; z-index: 6; top: 3.4rem; left: 0; right: 0; width: min(100% - 2rem, 26rem); margin: auto; border-radius: 0.75rem; background: var(--ivory); color: var(--night); line-height: 1.35; }
+.toast:not(:empty) { padding: 0.9rem 1rem; }
+.toast strong { font: 800 var(--big)/1.2 var(--display); }
+.toast .actions { flex-wrap: wrap; margin-top: 0.6rem; }
+.toast button { background: var(--night); color: var(--ivory); }
+.toast .quiet { background: none; box-shadow: inset 0 0 0 1px var(--night); color: var(--night); }
+.toast button:focus-visible { outline-color: var(--night); outline-offset: 2px; }
+
 /* Under the hero. Phone: one view at a time, and the dock at the bottom of the screen. */
 html { scroll-padding: 4rem 0 11rem; } /* so a focused field is never hidden behind the score or the dock */
 .columns { display: flow-root; min-height: 100svh; scroll-margin-top: calc(2.875rem - 4rem); } /* choosing a tab always brings its view to the top */

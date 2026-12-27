@@ -16,6 +16,7 @@ import { TEAMS } from '../server/teams.js';
 import { listen as listenToSpeech, NOT_HEARD, SpeechRecognition, USE_BROWSER } from '../client/src/speech.js';
 import { connectToMatch, retryDelay } from '../client/src/connection.js';
 import { addBall, addCommentary, announcement, ballFromCard, breakText, describe, mergeMessages, nextOver, resultText, situation, thisOver } from '../client/src/match.js';
+import { missedOf } from '../client/src/story.js';
 import { ballsToCome, lateText, lockText, newResult, questionText } from '../client/src/picks.js';
 
 const script = playMatch(2).balls.map((b, i) => ({ ...b, seq: i + 1, loop: 1 }));
@@ -26,10 +27,10 @@ async function listen(store, port = 0) {
   return { ...app, port: app.server.address().port };
 }
 function connect(port) {
-  const log = { seqs: [], statuses: [], resets: 0 };
+  const log = { seqs: [], statuses: [], resets: 0, replayed: [] };
   const connection = connectToMatch({
     base: `http://localhost:${port}`, matchId: 'demo',
-    onMatch() {}, onBall: (b) => log.seqs.push(b.seq),
+    onMatch() {}, onBall: (b, { replayed }) => { log.seqs.push(b.seq); if (replayed) log.replayed.push(b); },
     onStatus: (s) => log.statuses.push(s), onReset: () => { log.resets++; log.seqs = []; },
   });
   return { ...connection, log };
@@ -78,6 +79,12 @@ test('after a server restart the client reconnects and misses nothing', async ()
     assert.ok(fan.log.seqs.at(-1) > before + 40);
     assertNoGaps(fan.log.seqs);
     assert.equal(fan.log.resets, 0);
+    // "You missed N balls" counts the balls bowled while we were away, not the live ones after it.
+    const replayed = fan.log.replayed.filter((b) => b.seq > before);
+    assert.equal(replayed[0].seq, before + 1);
+    assertNoGaps(replayed.map((b) => b.seq));
+    assert.equal(missedOf(replayed).balls, replayed.length);
+    assert.ok(replayed.length >= 40 && replayed.at(-1).seq < fan.log.seqs.at(-1));
   } finally { fan.stop(); await app2?.close(); }
 });
 
