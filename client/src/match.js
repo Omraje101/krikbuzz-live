@@ -100,13 +100,6 @@ export function nextOver(ball) {
 
 export const sameOver = (a, b) => a.loop === b.loop && a.innings === b.innings && a.over === b.over;
 
-/** How long the next over stays open. over: the balls of the current over. */
-export function lockText(ball, over) {
-  if (!ball) return 'Locks with the first ball of the match.';
-  const left = ball.inningsEnd ? 0 : 6 - over.filter((b) => b.legal).length;
-  return left === 0 ? 'Locks with the next ball.' : `Locks after ${plural(left, 'more ball')}.`;
-}
-
 export function resultText({ status, runs, points }) {
   if (status === 'waiting') return 'Waiting';
   if (status === 'void') return 'Not bowled';

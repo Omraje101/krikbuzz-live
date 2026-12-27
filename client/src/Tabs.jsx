@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 
-const WIDE = '(min-width: 52rem)'; // the same width as in styles.css
+const WIDE = '(min-width: 64rem)'; // the same width as in styles.css
 
-/** true on a screen with room for columns, where everything is visible at once and tabs are not needed. */
+/** true on a screen with room for two columns. There only Live and Scorecard share a place; the rest is always visible. */
 export function useWide() {
   const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches);
   useEffect(() => {
@@ -37,7 +37,7 @@ export function Tabs({ tabs, selected, select }) {
 
 /**
  * One view. A view that is not selected is hidden, not removed, so typed text and chat stay as they were.
- * tabbed is false on a wide screen: then every view is shown.
+ * tabbed: false for a view that is always visible, on a wide screen.
  */
 export function Panel({ id, tabbed, selected, children }) {
   if (!tabbed) return <div id={`panel-${id}`}>{children}</div>;

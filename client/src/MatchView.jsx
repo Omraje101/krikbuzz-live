@@ -9,7 +9,9 @@ import Scoreboard, { Crease, MiniScore, ThisOver } from './Scoreboard.jsx';
 import Ask from './Ask.jsx';
 import Chat from './Chat.jsx';
 import Scorecard from './Scorecard.jsx';
-import Predict from './Predict.jsx';
+import PredictBar from './PredictBar.jsx';
+import Points from './Points.jsx';
+import { usePredictions } from './usePredictions.js';
 import Leaderboard from './Leaderboard.jsx';
 import Feed from './Feed.jsx';
 import RunChart from './RunChart.jsx';
@@ -17,7 +19,8 @@ import { ballFromCard, thisOver, timeText } from './match.js';
 import { addToOvers } from './overs.js';
 import { dayOf } from './story.js';
 
-const TABS = [['live', 'Live'], ['card', 'Scorecard'], ['predict', 'Predict'], ['chat', 'Chat'], ['ask', 'Ask']];
+const TABS = [['live', 'Live'], ['card', 'Scorecard'], ['points', 'Points'], ['chat', 'Chat'], ['ask', 'Ask']];
+const SHARED = ['live', 'card']; // on a wide screen only these two take turns
 
 export default function MatchView({ matchId, session, install, newVersion, onLogin, onLoggedOut }) {
   const {
@@ -29,6 +32,7 @@ export default function MatchView({ matchId, session, install, newVersion, onLog
   const [tab, setTab] = useState(null); // null: nothing chosen yet, which shows Live
   const views = useRef(null);
   const [hero, isPast] = usePast();
+  const picks = usePredictions({ matchId, ball: balls[0], board, session, onLogin, onLoggedOut });
   const overs = useMemo(() => whole?.reduce(addToOvers, null), [whole]);
 
   const away = status === 'error' || (status === 'reconnecting' && !online);
@@ -44,13 +48,20 @@ export default function MatchView({ matchId, session, install, newVersion, onLog
 
   function select(id) {
     setTab(id);
-    views.current.scrollIntoView(); // on a phone the score fills the screen, so go to the view that was chosen
+    if (wide) return;
+    // On a phone the score fills the screen. Live begins with it; for the other views go past it.
+    if (id === 'live') window.scrollTo(0, 0);
+    else views.current.scrollIntoView();
   }
-  const panel = { tabbed: !wide, selected: tab ?? 'live' };
+  const selected = wide && !SHARED.includes(tab) ? 'live' : tab ?? 'live';
+  const panel = (id) => ({ id, selected, tabbed: !wide || SHARED.includes(id) });
   const statusLine = <p className={`status ${label === 'Live' ? 'live' : ''}`}>{away && saved ? age : label}</p>;
   const batting = ball?.score.batting ?? 'PUN';
   const chart = <RunChart overs={overs} error={wholeError} />;
-  const isVisible = (id) => wide || id === panel.selected;
+  // Before the first balls are here we don't know which over is next.
+  const predict = match && (balls.length > 0 || match.lastSeq === 0)
+    && <PredictBar picks={picks} ball={balls[0]} over={balls.length ? thisOver(balls) : []} away={away} />;
+  const tabs = <Tabs tabs={wide ? TABS.filter(([id]) => SHARED.includes(id)) : TABS} selected={selected} select={select} />;
 
   return (
     // The class sets the team colours: see .batting-CHE in styles.css.
@@ -83,51 +94,51 @@ export default function MatchView({ matchId, session, install, newVersion, onLog
             </div>
           )}
         </div>
-        {ball ? <Scoreboard ball={ball}>{statusLine}</Scoreboard> : statusLine}
+        <div className="foot">
+          {ball ? <Scoreboard ball={ball}>{statusLine}</Scoreboard> : statusLine}
+          {wide && predict}
+        </div>
         <Moment ball={liveBall} card={saved?.card} latest={ball?.seq} />
       </section>
       {ball && <MiniScore ball={ball} shown={isPast} />}
 
-      {/* On a phone one view is shown at a time, under the tabs. On a wide screen these are columns. */}
+      <p className="simulated">
+        Simulated match, invented players.
+        {install && <button className="link" onClick={install}>Install app</button>}
+      </p>
+      {/* On a phone one view is shown at a time. On a wide screen there are two columns. */}
       <div className="columns" ref={views}>
-        {!wide && <Tabs tabs={TABS} selected={panel.selected} select={select} />}
-        <div className="left">
-          <p className="simulated">
-            Simulated match, invented players.
-            {install && <button className="link" onClick={install}>Install app</button>}
-          </p>
-          <Panel id="predict" {...panel}>
-            {away && <Offline>Predictions need the internet.</Offline>}
-            {match
-              ? <Predict ball={balls[0]} over={balls.length ? thisOver(balls) : []} {...{ matchId, board, session, onLogin, onLoggedOut }} />
-              : <Waiting away={away} />}
-            {match && <Leaderboard board={board} error={boardError} retry={loadBoard} userId={session?.user.id} />}
-          </Panel>
-        </div>
-        <div className="middle">
-          <Panel id="live" {...panel}>
+        <div className="main">
+          {wide && tabs}
+          <Panel {...panel('live')}>
             {balls.length > 0
               ? <><ThisOver balls={balls} />{chart}<Crease ball={balls[0]} /><Feed balls={balls} wide={wide} /></>
               : <NoBalls {...{ status, match, retryNow, isAdmin, session, onLoggedOut, saved }} />}
           </Panel>
-          <Panel id="card" {...panel}><Scorecard saved={saved} age={age} error={cardError} retry={loadCard} offline={away}>
-            {/* On a wide screen the chart on Live is already in view. */}
-            {(!wide || balls.length === 0) && overs && chart}
-          </Scorecard></Panel>
+          <Panel {...panel('card')}><Scorecard saved={saved} age={age} error={cardError} retry={loadCard} offline={away} /></Panel>
         </div>
-        <div className="right">
-          <Panel id="ask" {...panel}>
+        <div className="rail">
+          <Panel {...panel('ask')}>
             {away && <Offline>Questions need the internet.</Offline>}
             {match ? <Ask matchId={matchId} session={session} /> : <Waiting away={away} />}
           </Panel>
-          <Panel id="chat" {...panel}>
+          <Panel {...panel('chat')}>
             {away && <Offline>Chat needs the internet.</Offline>}
             {match
-              ? <Chat visible={isVisible('chat')} error={chatError} retry={loadChat} {...{ matchId, messages, addMessage, session, onLogin, onLoggedOut }} />
+              ? <Chat visible={wide || selected === 'chat'} error={chatError} retry={loadChat} {...{ matchId, messages, addMessage, session, onLogin, onLoggedOut }} />
+              : <Waiting away={away} />}
+          </Panel>
+          <Panel {...panel('points')}>
+            {away && <Offline>Points need the internet.</Offline>}
+            {match
+              ? <><Points {...{ picks, session, onLogin }} /><Leaderboard board={board} error={boardError} retry={loadBoard} userId={session?.user.id} /></>
               : <Waiting away={away} />}
           </Panel>
         </div>
       </div>
+
+      {/* Always under the thumb. While typing a message or a question the bar makes room. */}
+      {!wide && <div className="dock">{!['chat', 'ask'].includes(selected) && predict}{tabs}</div>}
 
       {/* Always on the page, because screen readers only notice changes inside an existing region. */}
       <p className="sr-only" aria-live="polite">{spoken}</p>
