@@ -1,7 +1,7 @@
 # Krikbuzz Live
 
 India AI Open Round 2, Full Stack Developer (Build level). Full brief: `docs/BRIEF.md`.
-**Aim to submit by 26 Dec 2026, 11:59 PM IST** (the rules page says 26, the dashboard says 27).
+**The deadline is 27 Dec 2026, 11:59 PM IST.**
 
 ## How to work with me
 - I must explain every line in a camera-on walkthrough worth 50%. Prefer simple code over clever code.
@@ -62,10 +62,18 @@ India AI Open Round 2, Full Stack Developer (Build level). Full brief: `docs/BRI
 - Innings summary: on the last ball of an innings as `summary` { text, highlights, by }. 12 in all, written ahead by a background job, kept in
   `summaries`. All four lines must pass the check, or the template is used ("by" says which). A template is not stored, so it can still improve.
 - "The last N overs" are the last N x 6 legal balls with the wides and no-balls between them. Partnership runs include extras.
-- Phone: status, score and tabs stay on screen, one view under them; hidden views stay on the page, so typed text is kept. From 52rem: columns.
+- Phone: the prediction bar and five tabs (Live, Scorecard, Points, Chat, Ask) stay at the bottom, one view at a time; hidden views stay on the page, so typed
+  text is kept. No prediction bar on Chat and Ask, to leave room for typing. From 64rem: two columns, with the prediction beside the score.
+- A pick can't be changed (the server allows one per over), so the bar asks to confirm. Open until the over's first ball: "Last chance" after the sixth legal
+  ball. A logged-out fan's pick waits for the login, and is dropped if its over has begun or the login window is closed (`picks.js`, `usePredictions.js`).
+- `story.js` makes the overs, big moments, race and batter card from the balls of the match. The race is saved with the scorecard, so it works offline.
+- SIX and OUT must be over 2.4 s after their ball (`SWEEP_WAIT_MS` in `match.js`), because the next one comes after 2.5 s. A new ball removes them at once.
 - Voice: the browser's own speech recognition, only into the text box, never sent by itself. On Om's phone it works in the browser tab, not in the
   installed app (cause unknown), so there every failure says to use the browser. It never ends without a message (15 s at most).
 - Ask: the AI never sees the score and never writes a number or a word of the answer. The over number is read from the question by code.
+- Stadium: `client/src/stadium.js` paints the ground once per over and draws only the ball and effects on top. The result of a ball is real; the direction
+  of the shot is decoration. It starts after the score is on screen, and if it fails the page stays dark and works. Only live balls are played.
+- Colours are set once, at the top of `styles.css`. The batting team is always saffron and the other is mist, so team names are always shown.
 
 ## Status
 - [x] Scoring engine, simulator, WebSocket hub, replay, MongoDB store, GET health/matches/balls
@@ -84,6 +92,7 @@ India AI Open Round 2, Full Stack Developer (Build level). Full brief: `docs/BRI
 - [x] G2 innings summary with 3 highlights (`server/summary.js`)
 - [x] Bonus: PWA with offline scorecard. Also voice "Ask the match" (`client/src/speech.js`)
 - [x] ARCHITECTURE.md, contract test (`scripts/contract-test.js`, also part of `npm test`)
+- [x] New design (docs/ui-kit, not in git), stages 1 and 2, merged on 27 Dec. The tag `before-ui` is the page before it
 - [ ] In README.md, for Om: the "What I checked or changed" column and the test logins
 - **No new features from 25 Dec 2026 on.** Only documents, checks and small fixes. Not built: G1 (Redis), push notifications.
 - `docs/WALKTHROUGH.md` is only on this computer (ignored by git).

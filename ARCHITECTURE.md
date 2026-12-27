@@ -52,7 +52,10 @@ The score travels inside every ball (runs, wickets, overs, run rate), so all fan
 5. If memory does not reach back that far, they come from MongoDB. Live balls that arrive during that read wait in a list.
 6. The missed balls are sent in order, then the waiting ones. A ball the fan already has (`seq` not higher than the last) is skipped.
 
-`GET /api/matches/:id/balls?since=<seq>` gives the same balls over HTTP.
+`GET /api/matches/:id/balls?since=<seq>` gives the same balls over HTTP. The page uses it once, to get the whole match for the overs, the big moments and
+the race. After that it adds every live ball itself.
+
+The page counts the balls it really got again. For three or more it says "You missed 8 balls" with the runs, wickets and boundaries in them.
 
 ## Data model
 
@@ -76,6 +79,8 @@ Words used in a ball: `seq` always rises. `loop` counts the matches played. `ind
 
 **Locking.** An over is open until its first ball. The server compares the over with the newest ball in memory, which is set *before* the ball is saved,
 and with the newest ball in the database, in case another server is one ball ahead. A closed over gives 409.
+The page follows the same rule: after the sixth legal ball it says "Last chance", because the over is still open. A fan who picks while logged out logs in
+first; then the page sends the pick only if that over has not begun, and the server checks again.
 
 **One for each fan.** The code does not ask "did this fan already predict?". Two requests could both get "no". It just inserts, and the unique index refuses the second one.
 

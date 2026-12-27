@@ -1,206 +1,373 @@
-/* The look: a ground's painted tin scoreboard, with number plates hung on coral-green enamel. */
+/* The look: a cricket ground in the evening. Dark page, ivory text, and saffron for whoever is batting. */
 :root {
-  --enamel: #00775c;
-  --enamel-light: #2b9a80;
-  --ground: #dff2ec;
-  --plate: #ffffff;
-  --ink: #0e2f27;
-  --ink-soft: #3f6157;
-  --marigold: #f7b500;
-  --four: #0b4f3e;
-  --wicket: #b3202c;
-  /* Narrow fonts that phones and laptops already have, so nothing is downloaded. */
-  --narrow: 'Avenir Next Condensed', 'Roboto Condensed', Bahnschrift, 'Arial Narrow', sans-serif-condensed, sans-serif;
-  color: var(--ink);
-  background: var(--ground);
-  font: 1rem/1.45 'Avenir Next', Roboto, 'Segoe UI', sans-serif;
+  /* Every colour of the page. Only the stadium picture (stadium.js) and the logo have colours of their own. */
+  --saffron: #ffa62b; /* the brand: batting team, main buttons, sixes, current tab */
+  --red: #ff5a4f;     /* signals only: live dot, wickets, errors. Never without words */
+  --ivory: #fbf8f1;   /* text, score, fours */
+  --night: #14121f;   /* the page */
+  --panel: #1d1a2b;   /* cards */
+  --raised: #282438;  /* things on a card */
+  --line: #363149;    /* thin borders */
+  --mist: #b8b2c9;    /* small text and the other team */
+  /* The team that bats is always saffron. The class .batting-CHE is set on the match by MatchView.jsx. */
+  --pune: var(--saffron);
+  --chennai: var(--mist);
+  /* Text sizes. Everything uses one of these; only the score is bigger. */
+  --small: 0.9375rem;
+  --big: 1.3125rem;
+  --bigger: 2rem;
+  --display: 'Barlow Condensed', 'Arial Narrow', sans-serif-condensed, sans-serif;
+  color: var(--ivory);
+  background: var(--night);
+  color-scheme: dark;
+  font: 1rem/1.5 Mukta, Roboto, 'Segoe UI', sans-serif;
 }
+.batting-CHE { --pune: var(--mist); --chennai: var(--saffron); }
 * { box-sizing: border-box; margin: 0; }
+/* env(): room for the notch of a phone on its side, and below for the line where you swipe up */
+body { overflow-x: clip; padding-right: env(safe-area-inset-right); padding-left: env(safe-area-inset-left); }
 ol, ul { list-style: none; padding: 0; }
-em { font-style: normal; font-size: 0.875rem; }
-h1, h2, h3 { line-height: 1.2; }
+em { font-style: normal; font-size: var(--small); color: var(--mist); }
+h1, h2, h3 { font: 800 var(--big)/1.2 var(--display); }
+.chip { display: inline-block; width: 0.75rem; height: 0.75rem; margin-right: 0.5rem; }
+.chip.pun { background: var(--pune); }
+.chip.che { background: var(--chennai); }
 
-:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; box-shadow: 0 0 0 3px var(--marigold); }
+:focus-visible { outline: 3px solid var(--ivory); outline-offset: 3px; }
 #match:focus { outline: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.skip { position: absolute; left: 1rem; top: -4rem; z-index: 1; padding: 0.5rem 1rem; background: var(--plate); color: var(--ink); }
+.skip { position: absolute; left: 1rem; top: -4rem; z-index: 5; padding: 0.5rem 1rem; background: var(--ivory); color: var(--night); }
 .skip:focus { top: 0.5rem; }
-button { min-height: 44px; padding: 0 1.25rem; border: 0; border-radius: 4px; background: var(--enamel); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+button { min-height: 44px; padding: 0 1.125rem; border: 0; border-radius: 2rem; background: var(--saffron); color: var(--night); font: inherit; font-weight: 600; cursor: pointer; }
 button:disabled { opacity: 0.7; cursor: default; }
-button.quiet { background: none; color: var(--enamel); box-shadow: inset 0 0 0 2px var(--enamel); }
-button.link { padding: 0; background: none; color: var(--enamel); text-decoration: underline; }
+button.quiet { background: none; color: var(--ivory); box-shadow: inset 0 0 0 1px var(--mist); }
+button.link { padding: 0; background: none; color: var(--ivory); text-decoration: underline; }
 
-.top { display: flex; justify-content: space-between; align-items: center; max-width: 92rem; margin: auto; padding: 0.75rem 1rem; }
-.top h1 { font: 700 1.375rem/1.2 var(--narrow); }
-.account { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+/* The top bar lies over the sky */
+.top { position: absolute; z-index: 3; top: 0; left: 0; right: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; max-width: 90rem; margin: auto; padding: 0.75rem 1rem; }
+.top h1 { display: flex; align-items: center; gap: 0.3em; flex: none; font-size: 1.1875rem; line-height: 1; white-space: nowrap; }
+.top h1 span { font-weight: 600; }
+.logo { height: 1.4em; }
+.account { display: flex; align-items: center; min-width: 0; flex: 1; justify-content: flex-end; }
 .account button { flex: none; padding: 0 0.75rem; }
+.account .quiet { box-shadow: none; }
 .account .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.top h1 { flex: none; }
-.top { gap: 0.75rem; }
+.matches { order: 1; display: flex; padding: 0 0.25rem; border: 1px solid var(--line); border-radius: 2rem; background: var(--night); }
+.matches button { padding: 0 0.625rem; background: none; color: var(--mist); font-size: var(--small); }
+.matches [aria-pressed='true'] { color: var(--saffron); }
 
-.auth { max-width: 26rem; margin: 0 auto; padding: 1rem; }
+/* Login and signup */
+.auth { width: min(100% - 2rem, 26rem); margin: auto; padding: 1.25rem; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--panel); color: var(--ivory); }
+.auth::backdrop { background: var(--night); opacity: 0.8; }
+.auth h2 { font-size: var(--bigger); }
 .auth form { display: grid; gap: 1rem; margin: 1rem 0 0.5rem; }
 .auth label { display: grid; gap: 0.25rem; font-weight: 600; }
-.auth input { min-height: 44px; padding: 0 0.75rem; border: 2px solid var(--ink-soft); border-radius: 4px; background: #fff; color: var(--ink); font: inherit; font-weight: 400; }
+.auth input, .compose input { min-width: 0; min-height: 3rem; padding: 0 1rem; border: 1px solid var(--mist); border-radius: 2rem; background: var(--night); color: var(--ivory); font: inherit; font-weight: 400; }
 .actions { display: flex; gap: 0.75rem; }
-.error { color: #8f1420; font-weight: 600; }
+.error { color: var(--red); font-weight: 600; }
 
-.bar { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0 1rem; }
-.matches { display: flex; gap: 0.25rem; }
-.simulated { padding: 0 1rem 0.5rem; font-size: 0.875rem; }
+/* The hero: the stadium with the score. Its height is fixed, so nothing below it moves when data arrives. */
+.hero { position: relative; display: flex; flex-direction: column; height: calc(100svh - 10.4rem); min-height: 30rem; max-height: 46rem; overflow: hidden; }
+.stadium { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.stadium.ready { opacity: 1; transition: opacity 0.4s; }
+.hero > :not(.stadium, .moment) { position: relative; z-index: 1; width: 100%; max-width: 90rem; margin: 0 auto; padding: 0 1rem; }
+.hero > .notices { margin-bottom: auto; padding-top: 7.25rem; }
+.notice { display: flex; align-items: center; justify-content: space-between; gap: 1rem; max-width: 36rem; margin-bottom: 0.5rem; padding: 0.625rem 1rem; border-radius: 0.75rem; background: var(--ivory); color: var(--night); line-height: 1.3; }
+.notice button { flex: none; background: var(--night); color: var(--ivory); }
+.hero > .foot { padding-bottom: 1rem; }
+.batting { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; }
+.batting h2 { padding: 0.5rem 1.7rem 0.5rem 0.9rem; background: var(--saffron); color: var(--night); font-size: 1.45rem; line-height: 1; clip-path: polygon(0 0, 100% 0, calc(100% - 0.9rem) 100%, 0 100%); }
+.status { display: flex; align-items: center; gap: 0.45rem; font-weight: 600; line-height: 1.3; }
+.status::before { content: ''; flex: none; width: 0.65rem; height: 0.65rem; border: 2px solid var(--ivory); border-radius: 50%; }
+.status.live::before { border: 0; background: var(--red); }
+.figure { display: flex; align-items: flex-end; gap: 1rem; margin: 0.35rem 0 0.15rem; }
+/* The more characters the score has, the smaller they are: 200/10 also fits on the narrowest phone. */
+.digits { display: flex; font: 800 min(8.2rem, calc((100vw - 7rem) / (var(--length) * 0.44)))/0.82 var(--display); letter-spacing: -0.02em; margin-right: 0.09em; }
+.digits span { overflow: hidden; margin: 0 -0.09em 0 -0.03em; padding: 0 0.09em 0 0.03em; }
+.digits .slash { margin-left: 0.06em; margin-right: 0; padding: 0; overflow: visible; color: var(--saffron); font-weight: 600; }
+.digits i { display: inline-block; font-style: normal; animation: roll 0.5s cubic-bezier(0.2, 0.9, 0.3, 1); }
+@keyframes roll { from { transform: translateY(80%); } }
+.overs { padding-bottom: 0.2rem; font: 600 1.25rem/1.1 var(--display); }
+.overs strong { display: block; font: 800 2.7rem/1 var(--display); }
+.situation { font: 600 1.5rem/1.2 var(--display); }
+.bars { display: grid; gap: 0.35rem; margin-top: 0.7rem; }
+.bars p { display: grid; grid-template-columns: 5.4rem 1fr; align-items: center; font: 600 1.05rem/1 var(--display); }
+.bars span { height: 0.55rem; background: var(--line); }
+.bars i { display: block; height: 100%; background: var(--ivory); transition: width 0.6s; }
+.bars .made i { background: var(--saffron); }
+
+/* SIX and OUT: a light edge and then the colour sweep over the picture. --sweep: the whole time, from match.js */
+.moment, .moment::before, .moment div { position: absolute; inset: 0; }
+.moment { z-index: 4; pointer-events: none; color: var(--night); }
+.moment::before { content: ''; background: var(--ivory); animation: sweep calc(var(--sweep) * 0.95) cubic-bezier(0.75, 0, 0.2, 1) both; }
+.moment div { display: grid; align-content: center; justify-items: center; padding: 1rem; background: var(--saffron); text-align: center; animation: sweep calc(var(--sweep) * 0.95) calc(var(--sweep) * 0.05) cubic-bezier(0.75, 0, 0.2, 1) both; }
+.moment.wicket div { background: var(--red); }
+.moment strong { font: 800 clamp(11rem, 38vw, 24rem)/0.8 var(--display); letter-spacing: -0.03em; }
+.moment p { margin-top: 1.2rem; font: 800 clamp(1.6rem, 4vw, 3rem)/1.1 var(--display); }
+@keyframes sweep {
+  0% { clip-path: polygon(-40% 0, -40% 0, -60% 100%, -60% 100%); }
+  25%, 72% { clip-path: polygon(-40% 0, 130% 0, 110% 100%, -60% 100%); }
+  100% { clip-path: polygon(140% 0, 140% 0, 120% 100%, 120% 100%); }
+}
+
+/* The score in one line, once the hero has scrolled away */
+.mini { position: fixed; z-index: 4; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 0.9rem; height: 2.875rem; padding: 0 1rem; border-bottom: 3px solid var(--saffron); background: var(--panel); font: 800 1.7rem/1 var(--display); white-space: nowrap; transform: translateY(-110%); transition: transform 0.25s; }
+.mini.shown { transform: none; }
+.mini span { font-size: 1.15rem; font-weight: 600; }
+.mini span:last-child:not(:first-child) { margin-left: auto; }
+
+/* "You missed 12 balls", at the top, so it never hides the score or the prediction bar */
+.toast { position: fixed; z-index: 6; top: 3.4rem; left: 0; right: 0; width: min(100% - 2rem, 26rem); margin: auto; border-radius: 0.75rem; background: var(--ivory); color: var(--night); line-height: 1.35; }
+.toast:not(:empty) { padding: 0.9rem 1rem; }
+.toast strong { font: 800 var(--big)/1.2 var(--display); }
+.toast .actions { flex-wrap: wrap; margin-top: 0.6rem; }
+.toast button { background: var(--night); color: var(--ivory); }
+.toast .quiet { background: none; box-shadow: inset 0 0 0 1px var(--night); color: var(--night); }
+.toast button:focus-visible { outline-color: var(--night); outline-offset: 2px; }
+
+/* Under the hero. Phone: one view at a time, and the dock at the bottom of the screen. */
+html { scroll-padding: 4rem 0 11rem; } /* so a focused field is never hidden behind the score or the dock */
+.columns { display: flow-root; min-height: 100svh; scroll-margin-top: calc(2.875rem - 4rem); } /* choosing a tab always brings its view to the top */
+.dock { position: fixed; z-index: 4; right: 0; bottom: 0; left: 0; padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--line); background: var(--night); }
+.tabs { display: flex; }
+.tabs button { flex: 1 1 auto; min-width: 0; min-height: 3.5rem; padding: 0 0.25rem; border-radius: 0; background: none; color: var(--mist); font: 600 1.15rem/1 var(--display); }
+.tabs [aria-selected='true'] { color: var(--saffron); box-shadow: inset 0 0.2rem var(--saffron); }
+.tabs button:focus-visible { outline-offset: -3px; }
+
+/* The prediction bar */
+.predict { padding: 0.65rem 1rem 0.75rem; background: var(--saffron); color: var(--night); line-height: 1.3; }
+.predict:focus { outline: none; }
+.predict button { min-height: 3rem; padding: 0 0.25rem; border-radius: 0.4rem; background: none; box-shadow: inset 0 0 0 1.5px var(--night); color: var(--night); font: 800 1.65rem/1 var(--display); }
+.predict button.yes { background: var(--night); color: var(--saffron); }
+.predict button:focus-visible { outline-color: var(--night); outline-offset: 2px; }
+.ask-line { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; font: 600 1.1rem/1.1 var(--display); }
+.ask-line h2 { line-height: 1.1; }
+.ask-line p { flex: none; }
+.buckets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.45rem; margin-top: 0.45rem; }
+.buckets.two { grid-template-columns: repeat(2, 1fr); }
+.buckets.two button { font-size: 1.35rem; }
+.ticks { display: flex; gap: 0.25rem; margin-top: 0.5rem; }
+.ticks i { flex: 1; height: 0.25rem; background: var(--night); opacity: 0.25; }
+.ticks .left { opacity: 1; }
+.simulated { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; padding: 0.5rem 1rem; font-size: var(--small); color: var(--mist); }
 .age { font-weight: 600; }
-.matches button { border-radius: 4px 4px 0 0; background: none; color: var(--enamel); }
-.matches button[aria-current] { background: var(--enamel); color: #fff; }
-
-.status { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1rem; background: #bfe0d6; font-size: 0.875rem; font-weight: 600; }
-.status::before { content: ''; width: 0.625rem; height: 0.625rem; border-radius: 50%; border: 2px solid var(--ink-soft); }
-.status.live::before { background: var(--wicket); border-color: var(--wicket); }
-
-main { max-width: 92rem; margin: auto; }
-.notice { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 1rem; background: var(--marigold); }
-.notice button { flex: none; }
-.placeholder { padding: 4rem 1rem; text-align: center; }
-.placeholder button { margin-top: 1rem; }
-footer { padding: 2rem 1rem; text-align: center; font-size: 0.875rem; color: var(--ink-soft); }
-
-/* The head: status, score and tabs. On a phone it stays at the top of the screen. */
-html { scroll-padding-top: 15rem; } /* so a focused field is never hidden behind it */
-.left, .middle, .right { display: contents; } /* phone: the head and the views are one column */
-.head { position: sticky; top: 0; z-index: 1; }
-.tabs { display: flex; background: var(--plate); border-bottom: 2px solid var(--enamel); }
-.tabs button { flex: 1 1 auto; min-width: 0; padding: 0 0.375rem; border-radius: 0; background: none; color: var(--enamel); }
-.tabs [aria-selected='true'] { background: var(--marigold); color: var(--ink); }
-.tabs button:focus-visible { outline-offset: -3px; box-shadow: none; }
 .offline { padding: 1.25rem 1rem 0; font-weight: 600; }
 .offline:only-child { padding: 3rem 1rem; text-align: center; }
-@media (max-height: 30rem) { .head { position: static; } html { scroll-padding-top: 0; } } /* a phone on its side has no room for it */
+.placeholder { padding: 4rem 1rem; text-align: center; }
+.placeholder button { margin-top: 1rem; }
+footer { padding: 2rem 1rem 14rem; text-align: center; font-size: var(--small); color: var(--mist); }
 
-/* Scoreboard */
-.board { padding: 0.625rem 1rem 0.75rem; background: var(--enamel); color: #fff; }
-.board :focus-visible { outline-color: #fff; }
-.board h2 { font-size: 1rem; }
-.board h2 span { font-weight: 400; }
-.score { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; margin: 0.5rem 0; }
-.plates { display: flex; align-items: center; gap: 3px; font: 700 2.25rem/1 var(--narrow); font-variant-numeric: tabular-nums; }
-.plate { min-width: 1.875rem; padding: 0.375rem 0.125rem 0.25rem; border-radius: 3px; background: var(--plate); color: var(--ink); text-align: center; box-shadow: 0 3px 0 #003d2f; transform-origin: top; animation: hang 0.35s ease-out; }
-.slash { padding: 0 0.125rem; }
-@keyframes hang { from { transform: rotateX(-80deg); } }
-.overs strong { font: 700 1.5rem/1 var(--narrow); }
-.situation { font-weight: 600; color: #ffedb8; }
+/* This over, and the two batters */
+.crease { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; padding: 1rem 1rem 0; }
+.crease button { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; min-height: 9.6rem; padding: 1rem; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--panel); color: var(--ivory); text-align: left; line-height: 1.25; }
+.crease .on-strike { background: var(--raised); border-color: var(--saffron); }
+.crease strong { font: 800 4rem/0.85 var(--display); }
+.crease .on-strike strong { color: var(--saffron); }
+.crease small { font: 600 1.15rem/1 var(--display); }
+.figures-line { margin-bottom: 0.45rem; }
+/* The surname again, large and faint, as decoration. The "/ ''" keeps screen readers from reading it. */
+.crease button::before, .batter-head::before { content: attr(data-name) / ''; position: absolute; top: -0.12em; left: 0.05em; font: 800 5.6rem/1 var(--display); white-space: nowrap; opacity: 0.05; }
+.this-over { padding: 1rem 1rem 0; }
+.this-over h3 { margin-bottom: 0.5rem; }
+.over { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.mark { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--raised); color: var(--ivory); font: 800 var(--big)/1 var(--display); }
+.mark.dot { color: var(--mist); }
+.mark.extra { background: none; box-shadow: inset 0 0 0 1.5px var(--mist); font-size: 1rem; }
+.mark.six { background: var(--saffron); color: var(--night); }
+.mark.four { background: var(--ivory); color: var(--night); }
+.mark.wicket { background: var(--red); color: var(--night); }
+.mark.empty { background: none; box-shadow: inset 0 0 0 2px var(--line); }
 .rates { display: flex; gap: 2rem; margin-top: 0.75rem; }
 .rates div { display: flex; gap: 0.5rem; }
-.rates dd { font-weight: 700; }
-.crease { border-top: 1px solid var(--enamel-light); padding-bottom: 1.25rem; }
-.board h3 { margin: 0.75rem 0 0.5rem; font-size: 1rem; }
+.rates dt { color: var(--mist); }
+.rates dd { font-weight: 600; }
 
-/* The small plate for one ball. Used on the board and in the feed. */
-.mark { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 3px; background: var(--plate); color: var(--ink); font: 700 1.125rem/1 var(--narrow); }
-.mark.six { background: var(--marigold); }
-.mark.four { background: var(--four); color: #fff; }
-.mark.wicket { background: var(--wicket); color: #fff; }
-.mark.empty { background: none; border: 2px dashed #a5dccb; }
-.over { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.board .mark.four, .board .mark.wicket { box-shadow: 0 0 0 2px #fff; }
+/* Big moments: a row that moves sideways */
+.moments, .race, .feed { padding: 1.75rem 1rem 0; }
+.moments h2, .race h2, .feed h2 { font-size: var(--bigger); }
+.moments ul { display: flex; gap: 0.6rem; margin: 0.6rem -1rem 0; padding: 0 1rem 0.4rem; overflow-x: auto; scrollbar-width: none; }
+.moments li { flex: 0 0 9.2rem; }
+.moments button { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 8.2rem; padding: 0.8rem; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--raised); color: var(--ivory); text-align: left; }
+.moments button:focus-visible { outline-offset: -3px; }
+.moments strong { font: 800 3.3rem/0.9 var(--display); }
+.moments .six strong { color: var(--saffron); }
+.moments .wicket strong { color: var(--red); }
+.moments span { margin-top: auto; padding-top: 0.4rem; line-height: 1.2; }
+.moments small { font-size: var(--small); font-weight: 400; color: var(--mist); }
 
-.players li { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.25rem 0; }
+/* The race */
+.race svg { display: block; overflow: visible; }
+.race text { fill: var(--mist); font: 600 0.875rem var(--display); }
+.race .grid { stroke: var(--line); }
+.legend { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin: 0.4rem 0; font: 600 var(--big)/1.3 var(--display); }
+.race .line { fill: none; stroke-width: 4; stroke-linejoin: round; }
+.race .under { opacity: 0.2; }
+.race .pun .line { stroke: var(--pune); }
+.race .pun .under { fill: var(--pune); }
+.race .che .line { stroke: var(--chennai); }
+.race .che .under { fill: var(--chennai); }
+.race .out { fill: var(--red); stroke: var(--night); stroke-width: 2; }
+.race .now { fill: var(--ivory); }
+.key { display: flex; align-items: center; gap: 0.375rem; margin-top: 0.25rem; font-size: var(--small); color: var(--mist); }
 
-/* Predictions and leaderboard */
-.panel { padding: 1.25rem 1rem; border-bottom: 1px solid #bfe0d6; }
-.panel h2 { margin-bottom: 0.25rem; font-size: 1.125rem; }
-.panel h3 { margin-top: 1rem; font-size: 1rem; }
+/* Cards */
+.panel { margin: 1rem; padding: 1.25rem 1rem; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--panel); }
+.panel h2 { margin-bottom: 0.25rem; font-size: var(--bigger); }
+.panel h3 { margin-top: 1rem; }
 .panel > button { margin-top: 0.75rem; }
-.buckets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin: 0.75rem 0; }
-.buckets button { min-height: 72px; padding: 0.25rem; background: var(--plate); color: var(--ink); box-shadow: inset 0 0 0 2px var(--enamel); font-weight: 400; }
-.buckets strong { display: block; font: 700 1.5rem/1.1 var(--narrow); }
-.buckets [aria-disabled='true'] { cursor: default; box-shadow: inset 0 0 0 1px var(--ink-soft); color: var(--ink-soft); }
-.buckets [aria-pressed='true'] { background: var(--marigold); box-shadow: inset 0 0 0 3px var(--ink); color: var(--ink); }
-.buckets button:focus-visible { box-shadow: 0 0 0 3px var(--marigold); }
+.note { color: var(--mist); }
+
+/* Points and leaderboard */
+.picks:not(:empty) { margin-top: 0.75rem; }
 .picks li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.375rem 0; }
-.picks .won { font-weight: 700; }
+.picks .won { font-weight: 600; }
 table { width: 100%; margin-top: 0.5rem; border-collapse: collapse; }
 th, td { padding: 0.5rem 0.25rem; text-align: left; font-variant-numeric: tabular-nums; }
 tbody th { font-weight: 400; overflow-wrap: anywhere; }
-thead th { font-size: 0.875rem; color: var(--ink-soft); }
-th:last-child, td:last-child { text-align: right; font-weight: 700; }
-tr.me { background: var(--marigold); }
-tr.me th { font-weight: 700; }
+thead th { font-size: var(--small); color: var(--mist); }
+th:last-child, td:last-child { text-align: right; font-weight: 600; }
+tr.me { color: var(--saffron); }
+tr.me th { font-weight: 600; }
 
 /* Scorecard */
-.scorecard h3 { margin-top: 1.25rem; font-size: 1.125rem; }
-.total { font: 700 1.5rem/1 var(--narrow); }
-.figures th, .figures td { padding: 0.375rem 0.25rem; border-bottom: 1px solid #bfe0d6; }
-.figures th:not(:first-child), .figures td { width: 2.25rem; text-align: right; font-weight: 400; }
-.figures th:last-child, .figures td:last-child { width: 3.25rem; }
-.figures strong { font-weight: 700; }
+.scorecard { padding: 1rem 1rem 0; }
+.scorecard .race { padding: 0 0 1rem; }
+.innings { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-top: 1.5rem; padding-bottom: 0.8rem; border-bottom: 0.2rem solid var(--pune); }
+.innings:first-of-type { margin-top: 0; }
+.innings.che { border-color: var(--chennai); }
+.innings h3 { font-size: var(--bigger); }
+.innings p { color: var(--mist); }
+.innings strong { font: 800 3rem/0.85 var(--display); }
+.figures td, .figures th { padding: 0.375rem 0.25rem; border-bottom: 1px solid var(--line); }
+.figures td, .figures th:not(:first-child) { width: 3.1rem; text-align: right; }
+.figures th:first-child { padding-left: 0; }
+.figures td { font: 600 1.25rem/1 var(--display); }
 .figures abbr { text-decoration: none; }
 .figures tbody th { font-weight: 600; }
-.how { display: block; font-size: 0.875rem; font-weight: 400; color: var(--ink-soft); }
-.more { margin: 0.5rem 0.25rem 1rem; }
-.more dt { margin-top: 0.5rem; font-size: 0.875rem; font-weight: 600; color: var(--ink-soft); }
+.figures tbody button { width: 100%; padding: 0.25rem 0; border-radius: 0; background: none; color: inherit; line-height: 1.3; text-align: left; }
+.best { color: var(--saffron); }
+.how { display: block; font-size: var(--small); font-weight: 400; color: var(--mist); }
+.more { margin: 0.75rem 0 1rem; }
+.more dt { margin-top: 0.5rem; font-size: var(--small); font-weight: 600; color: var(--mist); }
 .to-come { margin-top: 1rem; }
+
+/* The card of one batter. On a phone it comes up from the bottom. */
+.batter { width: 100%; max-width: 32rem; max-height: 90svh; margin: auto auto 0; padding: 0 0 calc(1.2rem + env(safe-area-inset-bottom)); border: 1px solid var(--line); border-radius: 0.75rem 0.75rem 0 0; background: var(--panel); color: var(--ivory); }
+.batter::backdrop { background: var(--night); opacity: 0.8; }
+.batter > :not(.batter-head) { margin-left: 1.2rem; margin-right: 1.2rem; }
+.batter-head { position: relative; overflow: hidden; padding: 1.2rem; border-bottom: 0.2rem solid var(--saffron); background: var(--raised); }
+.batter-head h2 { margin-bottom: 0.8rem; font-size: var(--bigger); }
+.batter-head p { font: 600 1.6rem/1 var(--display); }
+.batter-head strong { font: 800 6rem/0.8 var(--display); color: var(--saffron); }
+.batter dl { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 0.5rem; margin-top: 1.1rem; }
+.batter dl div { display: flex; flex-direction: column-reverse; }
+.batter dt { color: var(--mist); }
+.batter dd { margin: 0; font: 800 2.1rem/1 var(--display); }
+.batter h3 { margin-top: 1rem; }
+.scoring { display: flex; gap: 2px; margin-top: 0.4rem; }
+.scoring li { min-width: 1.5rem; flex-basis: 0; text-align: center; }
+.scoring b { display: block; background: var(--line); font: 800 1.2rem/2.4rem var(--display); }
+.scoring .in4 b { background: var(--ivory); color: var(--night); }
+.scoring .in6 b { background: var(--saffron); color: var(--night); }
+.scoring span { font-size: var(--small); color: var(--mist); }
+.batter > button { margin-top: 1.2rem; }
 
 /* Ask the match */
 .ask label { font-weight: 600; }
 .examples { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
-.examples button { padding: 0 0.75rem; font-weight: 400; box-shadow: inset 0 0 0 1px var(--enamel); }
+.examples button { padding: 0 0.75rem; font-weight: 400; box-shadow: inset 0 0 0 1px var(--mist); }
 .examples [aria-disabled='true'] { opacity: 0.7; cursor: default; }
-.answer:not(:empty) { margin-top: 0.75rem; padding: 0.75rem; background: var(--plate); border-radius: 4px; overflow-wrap: anywhere; }
-.answer .asked { font-size: 0.875rem; color: var(--ink-soft); }
+.answer:not(:empty) { margin-top: 1rem; font: 600 1.45rem/1.25 var(--display); overflow-wrap: anywhere; }
+.answer .asked { font: 400 var(--small)/1.5 Mukta, sans-serif; color: var(--mist); }
 
 .mic { display: grid; place-items: center; width: 44px; padding: 0; }
-.mic[aria-pressed='true'] { background: var(--wicket); color: #fff; box-shadow: none; }
+.mic[aria-pressed='true'] { background: var(--red); color: var(--night); box-shadow: none; }
 
 /* Chat */
-.messages { max-height: 20rem; margin-top: 0.5rem; overflow-y: auto; overscroll-behavior: contain; background: var(--plate); border-radius: 4px; }
-.messages li { padding: 0.5rem 0.75rem; overflow-wrap: anywhere; }
-.messages li.mine { box-shadow: inset 4px 0 0 var(--marigold); }
-.messages time { font-size: 0.875rem; color: var(--ink-soft); }
+.messages { max-height: 20rem; margin-top: 0.5rem; overflow-y: auto; overscroll-behavior: contain; }
+.messages li { padding: 0.4rem 0.75rem 0.4rem 0; overflow-wrap: anywhere; }
+.messages p { line-height: 1.35; }
+.messages .mine strong { color: var(--saffron); }
+.messages time { font-size: var(--small); color: var(--mist); }
 .chat form { margin-top: 0.75rem; }
 .chat label { font-weight: 600; }
 .compose { display: flex; gap: 0.5rem; margin: 0.25rem 0; }
-.compose input { flex: 1; min-width: 0; min-height: 44px; padding: 0 0.75rem; border: 2px solid var(--ink-soft); border-radius: 4px; background: #fff; color: var(--ink); font: inherit; }
+.compose input { flex: 1; }
 .compose button { flex: none; }
 .compose [aria-disabled='true'] { opacity: 0.7; cursor: default; }
-.count { font-size: 0.875rem; color: var(--ink-soft); }
+.count { font-size: var(--small); color: var(--mist); }
 
-/* Feed */
-.feed { padding: 1.25rem 0; }
-.feed h2 { padding: 0 1rem 0.75rem; font-size: 1.125rem; }
-.break { padding: 0.625rem 1rem; background: #bfe0d6; font-weight: 600; }
-.row { display: grid; grid-template-columns: 2.125rem 2.5rem 1fr auto; gap: 0.625rem; align-items: center; padding: 0.625rem 1rem; border-bottom: 1px solid #bfe0d6; }
-.label, .after { font-variant-numeric: tabular-nums; }
-.after, .who { font-size: 0.875rem; color: var(--ink-soft); }
-.commentary { grid-column: 2 / -1; }
-.by { padding: 0 0.25rem; border: 1px solid var(--ink-soft); border-radius: 3px; font-size: 0.75rem; color: var(--ink-soft); }
-.row.four, .row.six, .row.wicket { background: var(--plate); }
-.row.four .what, .row.six .what, .row.wicket .what { font-size: 1.125rem; font-weight: 800; }
-.row.wicket .what { color: var(--wicket); }
+/* Every over */
+.feed-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1rem; margin-bottom: 0.75rem; }
+.filters { display: flex; }
+
+.filters button { min-width: 44px; padding: 0 0.9rem; background: none; color: var(--mist); font: 600 1.1rem/1 var(--display); }
+.filters [aria-pressed='true'] { background: var(--ivory); color: var(--night); }
+.feed > .quiet { margin-top: 1rem; }
+.break { padding: 0.75rem 0; font-weight: 600; }
+.over-row { border-top: 1px solid var(--line); }
+.over-row button { display: grid; grid-template-columns: 2.75rem 1fr auto; gap: 0.6rem; align-items: center; width: 100%; min-height: 4rem; padding: 0.6rem 0; border-radius: 0; background: none; color: var(--ivory); text-align: left; }
+.over-row b { font: 800 2.5rem/1 var(--display); }
+.middle { display: flex; flex-wrap: wrap; gap: 0.25rem; font: 400 1rem/1.3 Mukta, sans-serif; }
+.middle .mark { width: 1.8rem; height: 1.8rem; font-size: 1rem; }
+.middle .mark.extra { font-size: 0.8rem; }
+.sum { font: 800 1.4rem/1.05 var(--display); text-align: right; }
+.sum small { display: block; font: 400 var(--small)/1.3 Mukta, sans-serif; color: var(--mist); }
+.over-row ol { padding-bottom: 1rem; }
+.ball { display: grid; grid-template-columns: 2.75rem 1fr auto; gap: 0.6rem; align-items: center; padding: 0.4rem 0; line-height: 1.35; }
+.label { color: var(--mist); font: 600 1.05rem/1 var(--display); }
+.by { padding: 0 0.25rem; border: 1px solid var(--mist); border-radius: 3px; font-size: 0.75rem; color: var(--mist); }
+.what { font: 800 1.45rem/1.15 var(--display); }
+.ball.six, .ball.wicket { margin: 0.3rem 0; padding: 0.75rem; border-radius: 0.75rem; background: var(--saffron); color: var(--night); }
+.ball.wicket { background: var(--red); }
+.ball.six .mark, .ball.wicket .mark { background: none; font-size: 3rem; }
+.ball.six :is(.label, .by), .ball.wicket :is(.label, .by) { border-color: currentColor; color: inherit; }
 
 /* The summary at the end of an innings, in the feed and on the scorecard */
-.summary { margin: 0.5rem 0; padding: 0.75rem; background: var(--plate); border-left: 4px solid var(--marigold); font-size: 1rem; font-weight: 400; }
+.summary { margin: 0.5rem 0; padding: 0.75rem; background: var(--raised); border-left: 4px solid var(--saffron); font-size: 1rem; font-weight: 400; }
 .summary ul { margin-top: 0.5rem; padding-left: 1.25rem; list-style: disc; }
 
-@media (min-width: 52rem) {
-  .columns { display: grid; grid-template: 'left middle' auto 'right middle' 1fr / 22rem minmax(0, 1fr); gap: 0 2rem; align-items: start; padding: 1rem; }
-  .left { display: block; grid-area: left; }
-  .middle { display: block; grid-area: middle; }
-  .right { display: block; grid-area: right; }
-  .head { position: static; }
-  html { scroll-padding-top: 0; }
-  .head .status { border-radius: 6px 6px 0 0; }
-  .board { padding: 1.25rem 1.5rem 1.5rem; }
-  .left .board { border-radius: 0 0 6px 6px; }
-  .crease { border: 0; border-radius: 6px; }
-  .board h2 { font-size: 1.125rem; }
-  .plates { gap: 4px; font-size: 3.5rem; }
-  .plate { min-width: 2.75rem; padding: 0.625rem 0.25rem 0.5rem; }
-  .overs strong { font-size: 1.75rem; }
-  .feed ol { max-height: 36rem; overflow-y: auto; }
-  .notice { margin: 1rem 1rem 0; border-radius: 6px; }
+@media (min-width: 64rem) {
+  .top { flex-wrap: nowrap; padding: 1.2rem 2rem; }
+  .top h1 { margin-right: auto; font-size: 2.4rem; }
+  .matches { order: 0; }
+  .account { flex: none; max-width: 40%; }
+  .hero { height: min(92vh, 54rem); max-height: none; }
+  .hero > :not(.stadium, .moment) { padding-left: 2rem; padding-right: 2rem; }
+  .hero > .notices { padding-top: 6rem; }
+  .hero > .foot { display: grid; grid-template-columns: minmax(0, 1fr) 25rem; align-items: end; gap: 2rem; padding-bottom: 2rem; }
+  .hero > .foot { z-index: auto; }
+  .hero .predict { position: relative; z-index: 5; } /* the SIX and OUT wipe goes behind it */
+  .batting h2 { font-size: 2rem; }
+  .digits { font-size: min(15rem, calc((100vw - 40rem) / (var(--length) * 0.44))); } /* leaves 25rem on the right for the prediction */
+  .overs { padding-bottom: 0.9rem; font-size: 1.6rem; }
+  .overs strong { font-size: 4.2rem; }
+  .situation { font-size: 2.1rem; }
+  .bars { max-width: 36rem; }
+  .mini { padding: 0 2rem; }
+  /* Two columns: the match, and beside it Ask, chat and points */
+  html { scroll-padding-bottom: 1rem; }
+  .simulated, .columns { width: 100%; max-width: 90rem; margin: 0 auto; padding: 1rem 2rem; }
+  .columns { display: grid; grid-template-columns: minmax(0, 1fr) 25rem; gap: 0 3rem; align-items: start; }
+  .tabs { gap: 2rem; }
+  .tabs button { flex: none; font: 800 2.5rem/1 var(--display); }
+  .tabs [aria-selected='true'] { color: var(--ivory); box-shadow: inset 0 -0.2rem var(--saffron); }
+  .panel { margin: 1.25rem 0; padding: 1.25rem; }
+  .rail .panel:first-child { margin-top: 0; }
+  .crease { gap: 1rem; }
+  .crease button { min-height: 12rem; padding: 1.25rem; }
+  .crease strong { font-size: 6rem; }
+  .crease button::before { font-size: 9rem; }
+  .batter { margin: auto; border-radius: 0.75rem; }
+  .this-over, .crease, .scorecard, .moments, .race, .feed { padding-left: 0; padding-right: 0; }
+  .moments ul { margin-left: 0; margin-right: 0; padding-left: 0; scrollbar-width: thin; }
+  .predict { padding: 1.1rem 1.2rem 1.2rem; border-radius: 0.75rem; }
+  .predict button { min-height: 4.6rem; font-size: 2.3rem; }
+  .ask-line { font-size: 1.25rem; }
+  .ask-line h2 { font-size: 1.6rem; }
+  footer { padding-bottom: 2rem; }
 }
-/* Room for three columns. The outer two stay in view while the feed scrolls, and scroll by themselves if they are too tall. */
-@media (min-width: 80rem) {
-  .columns { grid-template: 'left middle right' / 22rem minmax(0, 1fr) 22rem; }
-  .left, .right { position: sticky; top: 0; max-height: 100vh; overflow-y: auto; }
+@media (prefers-reduced-motion: reduce) {
+  .digits i { animation: none; }
+  .stadium.ready, .bars i, .mini { transition: none; }
 }
-@media (prefers-reduced-motion: reduce) { .plate { animation: none; } }

@@ -9,12 +9,15 @@ import { EXAMPLES } from '../server/ask.js';
 import { createServer } from '../server/app.js';
 import { Simulator } from '../server/simulator.js';
 import { playMatch } from '../server/engine.js';
+import { isOpen } from '../server/predictions.js';
 import { memoryStore } from '../server/store/memory.js';
 import { scorecardOf } from '../server/scorecard.js';
 import { TEAMS } from '../server/teams.js';
 import { listen as listenToSpeech, NOT_HEARD, SpeechRecognition, USE_BROWSER } from '../client/src/speech.js';
 import { connectToMatch, retryDelay } from '../client/src/connection.js';
-import { addBall, addCommentary, announcement, ballFromCard, breakText, describe, lockText, mergeMessages, nextOver, resultText, situation, thisOver } from '../client/src/match.js';
+import { addBall, addCommentary, announcement, ballFromCard, breakText, describe, mergeMessages, nextOver, resultText, situation, thisOver } from '../client/src/match.js';
+import { missedOf } from '../client/src/story.js';
+import { ballsToCome, isBeforeMatch, lateText, lockText, newResult, questionText } from '../client/src/picks.js';
 
 const script = playMatch(2).balls.map((b, i) => ({ ...b, seq: i + 1, loop: 1 }));
 
@@ -24,11 +27,11 @@ async function listen(store, port = 0) {
   return { ...app, port: app.server.address().port };
 }
 function connect(port) {
-  const log = { seqs: [], statuses: [], resets: 0 };
+  const log = { seqs: [], statuses: [], resets: 0, replayed: [] };
   const connection = connectToMatch({
     base: `http://localhost:${port}`, matchId: 'demo',
-    onMatch() {}, onBall: (b) => log.seqs.push(b.seq),
-    onStatus: (s) => log.statuses.push(s), onReset: () => { log.resets++; log.seqs = []; },
+    onMatch() {}, onBall: (b, { replayed }) => { log.seqs.push(b.seq); if (replayed) log.replayed.push(b); },
+    onStatus: (s) => { log.statuses.push(s); if (s === 'reconnecting') log.droppedAt ??= log.seqs.at(-1); }, onReset: () => { log.resets++; log.seqs = []; },
   });
   return { ...connection, log };
 }
@@ -76,6 +79,12 @@ test('after a server restart the client reconnects and misses nothing', async ()
     assert.ok(fan.log.seqs.at(-1) > before + 40);
     assertNoGaps(fan.log.seqs);
     assert.equal(fan.log.resets, 0);
+    // "You missed N balls" counts the balls bowled while we were away, not the live ones after it.
+    const replayed = fan.log.replayed.filter((b) => b.seq > fan.log.droppedAt);
+    assert.equal(replayed[0].seq, fan.log.droppedAt + 1);
+    assertNoGaps(replayed.map((b) => b.seq));
+    assert.equal(missedOf(replayed).balls, replayed.length);
+    assert.ok(replayed.length >= 40 && replayed.at(-1).seq < fan.log.seqs.at(-1));
   } finally { fan.stop(); await app2?.close(); }
 });
 
@@ -141,7 +150,7 @@ test('over, chase and announcements are right on every ball of the match', () =>
     if (next?.loop === 1) assert.ok(!script.slice(0, b.seq).some((x) => x.innings === next.innings && x.over === next.over));
     if (next?.loop === 1 && b.overEnd) assert.deepEqual([later[0].innings, later[0].over], [next.innings, next.over]);
     if (next === null) assert.ok(b.innings === 2 && b.over === 20);
-    if (b.overEnd) assert.equal(lockText(b, over), 'Locks with the next ball.');
+    if (b.overEnd) assert.equal(lockText(b, over), b.result ? 'Until the first ball' : 'Last chance');
     if (b.score.target !== null && !b.result) {
       const [need, left] = situation(b, TEAMS).match(/\d+/g).map(Number);
       assert.equal(need, b.score.target - b.score.runs);
@@ -153,11 +162,59 @@ test('over, chase and announcements are right on every ball of the match', () =>
   assert.match(breakText(script.at(-1)), /^Match over\./);
 });
 
-test('what the prediction panel says', () => {
+test('the prediction bar follows the rule of the server on every ball', () => {
+  let balls = [];
+  for (const b of script) {
+    balls = addBall(balls, b);
+    const over = thisOver(balls), next = nextOver(b), text = lockText(b, over);
+    if (next) assert.ok(isOpen(b, next.innings, next.over) || next.loop > b.loop); // the server still takes a pick for it
+    assert.equal(text === 'Last chance', !b.result && (b.overEnd || b.inningsEnd)); // open until the first ball of the over, not closed at the sixth
+    if (!b.overEnd && !b.inningsEnd) assert.equal(text.split(' ')[0], String(ballsToCome(b, over)));
+    if (next?.innings === 2 && b.innings === 1) assert.match(questionText(b, next), /^Chase/);
+  }
+  assert.equal(questionText(undefined, nextOver(undefined)), 'First over: how many runs?');
+  assert.equal(ballsToCome(undefined, []), 0);
+});
+
+test('before a match has started the prediction is open until the first ball, and nothing counts down', () => {
+  for (const ball of [undefined, script.at(-1)]) { // a new match, and one that has just ended
+    assert.equal(lockText(ball, []), 'Until the first ball');
+    assert.equal(isBeforeMatch(ball), true); // the bar then hides its six marks
+  }
+  for (const ball of script.slice(0, -1)) {
+    assert.equal(isBeforeMatch(ball), false);
+    assert.notEqual(lockText(ball, [ball]), 'Until the first ball');
+  }
+});
+
+test('a pick that waited for the login is sent only if its over is still open', () => {
+  for (const b of script) { // a fan picks after this ball and is logged in after any later one
+    const choice = nextOver(b);
+    if (!choice) continue;
+    const sendable = script.filter((later) => later.seq >= b.seq && !lateText({ over: choice }, nextOver(later)));
+    // The server uses the same rule, so what we send it accepts, and what we drop it would have refused.
+    const accepted = script.filter((later) => later.seq >= b.seq && (later.result ? choice.loop > later.loop : choice.loop === later.loop && isOpen(later, choice.innings, choice.over)));
+    if (b.overEnd || b.inningsEnd) assert.deepEqual(sendable.map((x) => x.seq), [b.seq]); // the last chance: one ball later it is gone
+    for (const ball of sendable) assert.ok(accepted.includes(ball));
+  }
+  assert.equal(lateText({ over: { loop: 1, innings: 1, over: 5 } }, { loop: 1, innings: 1, over: 6 }), 'Over 5 has already started, so your pick was not sent.');
+  assert.ok(lateText({ over: { loop: 1, innings: 1, over: 5 } }, { loop: 2, innings: 1, over: 5 })); // the same over of the next match is another over
+  assert.ok(lateText({ over: { loop: 1, innings: 2, over: 20 } }, null)); // the last over of the match
+});
+
+test('a result is shown once: only for a prediction that was waiting before', () => {
+  const p = (over, status, points = 0) => ({ loop: 1, innings: 1, over, status, points, runs: 8 });
+  assert.equal(newResult([p(5, 'waiting')], [p(6, 'waiting'), p(5, 'scored', 10)]).points, 10);
+  assert.equal(newResult([p(5, 'scored', 10)], [p(5, 'scored', 10)]), undefined);
+  assert.equal(newResult([], [p(5, 'scored', 10)]), undefined); // the first load is not news
+  assert.equal(newResult([p(5, 'waiting')], [p(5, 'void')]), undefined);
+});
+
+test('what the prediction bar and the points list say', () => {
   assert.deepEqual(nextOver(undefined), { loop: 1, innings: 1, over: 1 });
   assert.deepEqual(nextOver({ ...script.at(-1), loop: 3 }), { loop: 4, innings: 1, over: 1 });
-  assert.equal(lockText({}, [{ legal: true }, { legal: false }]), 'Locks after 5 more balls.');
-  assert.equal(lockText({}, Array(5).fill({ legal: true })), 'Locks after 1 more ball.');
+  assert.equal(lockText({}, [{ legal: true }, { legal: false }]), '5 balls left');
+  assert.equal(lockText({}, Array(5).fill({ legal: true })), '1 ball left');
   assert.equal(resultText({ status: 'scored', runs: 1, points: 10 }), '1 run, 10 points');
   assert.equal(resultText({ status: 'void' }), 'Not bowled');
 });

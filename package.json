@@ -19,6 +19,8 @@
     "ws": "^8.23.4"
   },
   "devDependencies": {
+    "@fontsource/barlow-condensed": "^6.0.0",
+    "@fontsource/mukta": "^6.0.0",
     "@vitejs/plugin-react": "^6.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

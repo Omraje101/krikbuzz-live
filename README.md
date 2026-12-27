@@ -5,13 +5,16 @@
 A live cricket match centre for the phone. A simulated match is always on, with a new ball every 2.5 seconds. Fans see the score, the feed with AI
 commentary and the full scorecard, guess the runs of the next over, chat, and ask questions about the match. The teams and players are invented.
 
+The stadium behind the score plays every live ball. The result (dot, four, six or wicket) comes from the match data. The direction of the shot
+is only decoration, because the data has none.
+
 How it works inside: [ARCHITECTURE.md](ARCHITECTURE.md)
 
 ## Try it in 5 minutes
 
-1. Open the link. **Live** shows the score and every ball.
-2. Turn the network off for 20 seconds, then on. No ball is missing.
-3. Sign up (any email, it is not checked) and guess an over in **Predict**. Points come when that over ends.
+1. Open the link. **Live** shows the score, the big moments, both innings as a race, and every over. Tap a batter to see how the runs came.
+2. Turn the network off for 20 seconds, then on. No ball is missing, and the page says what happened in the meantime.
+3. Sign up (any email, it is not checked) and guess the runs of the next over in the orange bar. Points come when that over ends, under **Points**.
 4. Write in **Chat** from two browsers. Send six messages quickly, or an insult.
 5. In **Ask**, try "Who is the top scorer?", "What is the partnership?" and "Will it rain tomorrow?".
 
@@ -120,3 +123,6 @@ The browser's maker turns the sound into text (Chrome sends it to Google). Our s
 | Contract test (`scripts/contract-test.js`, `tests/contract.test.js`) | Claude Code | To be filled in | Nothing found in testing |
 | `ARCHITECTURE.md` and the rest of this README | Claude Code | To be filled in | Nothing |
 | Colours changed from blue to coral green (`client/src/styles.css`, `client/public/icons/`) | Claude Code, on my request | To be filled in | The yellow match line was too hard to read on the green, so it is now pale cream |
+| New design: the approved design, the stadium (`client/src/stadium.js`), `client/src/story.js` and the changes in `client/src/useMatch.js` | Claude, in a claude.ai chat | To be filled in | Found by Claude Code while testing: a six in a hidden tab would have set off its fireworks minutes later, a server restart was counted as "missed balls", and the bar at the top was hard to read on the afternoon sky |
+| New design, stage 1: the rest of the page (`Stadium.jsx`, `Moment.jsx`, `Scoreboard.jsx`, `styles.css`), `tests/stadium.test.js`, `tests/story.test.js` | Claude Code | To be filled in | Long scores such as 131/8 pushed the overs off a 360px screen |
+| New design, stage 2: phone navigation and prediction bar (`PredictBar.jsx`, `Points.jsx`, `picks.js`, `usePredictions.js`), overs feed, big moments and race (`Live.jsx`, `Feed.jsx`, `Moments.jsx`, `Race.jsx`), `BatterCard.jsx`, `Missed.jsx`, scorecard, Ask and chat | Claude Code, after the design above | To be filled in | The SIX sweep covered the score of the next ball. A new big moment stayed hidden to the left of the row. The first "missed balls" test failed sometimes because it noted the last ball too early |

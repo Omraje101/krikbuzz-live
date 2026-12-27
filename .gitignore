@@ -5,3 +5,5 @@ client/dist/
 !.env.example
 docs/BRIEF.md
 docs/WALKTHROUGH.md
+docs/ui-kit/
+.claude/

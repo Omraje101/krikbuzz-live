@@ -1,28 +1,46 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { post } from './api.js';
 import { useOnline } from './pwa.js';
 import { useMatch } from './useMatch.js';
 import { Panel, Tabs, useWide } from './Tabs.jsx';
-import Scoreboard, { Crease } from './Scoreboard.jsx';
+import Stadium from './Stadium.jsx';
+import Moment from './Moment.jsx';
+import Missed from './Missed.jsx';
+import BatterCard from './BatterCard.jsx';
+import Live from './Live.jsx';
+import Race from './Race.jsx';
+import Scoreboard, { MiniScore } from './Scoreboard.jsx';
 import Ask from './Ask.jsx';
 import Chat from './Chat.jsx';
 import Scorecard from './Scorecard.jsx';
-import Predict from './Predict.jsx';
+import PredictBar from './PredictBar.jsx';
+import Points from './Points.jsx';
+import { usePredictions } from './usePredictions.js';
 import Leaderboard from './Leaderboard.jsx';
-import Feed from './Feed.jsx';
 import { ballFromCard, thisOver, timeText } from './match.js';
+import { dayOf, latestOvers } from './story.js';
 
-const TABS = [['live', 'Live'], ['card', 'Scorecard'], ['predict', 'Predict'], ['chat', 'Chat'], ['ask', 'Ask']];
+const TABS = [['live', 'Live'], ['card', 'Scorecard'], ['points', 'Points'], ['chat', 'Chat'], ['ask', 'Ask']];
+const SHARED = ['live', 'card']; // on a wide screen only these two take turns
 
-export default function MatchView({ matchId, session, onLogin, onLoggedOut }) {
+export default function MatchView({ matchId, session, install, newVersion, loggingIn, onLogin, onLoggedOut }) {
   const {
-    status, match, balls, spoken, saved, cardError, loadCard, board, boardError, loadBoard, messages, chatError, loadChat, addMessage, retryNow,
+    status, match, balls, whole, wholeError, race, liveBall, missed, clearMissed, spoken, saved, cardError, loadCard, board, boardError, loadBoard, messages, chatError, loadChat, addMessage, retryNow,
   } = useMatch(matchId);
   const isAdmin = session?.user.role === 'admin'; // only decides what to show; the server checks every request
   const wide = useWide();
   const online = useOnline();
   const [tab, setTab] = useState(null); // null: nothing chosen yet, which shows Live
-  const top = useRef(null);
+  const [batter, setBatter] = useState(null); // { innings, name }: whose card is open
+  const views = useRef(null);
+  const [hero, isPast] = usePast();
+  const picks = usePredictions({ matchId, ball: balls[0], board, session, loggingIn, onLogin, onLoggedOut });
+  // Every ball of this match, oldest first. Until the whole match is here, or after a gap, the newest overs have to do.
+  const story = useMemo(() => {
+    if (balls.length === 0) return null;
+    return whole?.at(-1)?.seq === balls[0].seq ? whole : latestOvers(balls);
+  }, [whole, balls]);
 
   const away = status === 'error' || (status === 'reconnecting' && !online);
   const label = statusText(status, match, balls);
@@ -35,77 +53,133 @@ export default function MatchView({ matchId, session, onLogin, onLoggedOut }) {
   const onlySaved = status === 'error' && saved && balls.length === 0;
   useEffect(() => { if (onlySaved) setTab((chosen) => chosen ?? 'card'); }, [onlySaved]);
 
+  // The same players come back in the next match, but this card was about the old one.
+  const loop = saved?.card.loop;
+  useEffect(() => setBatter(null), [loop]);
+
   function select(id) {
     setTab(id);
-    if (top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView(); // each view starts at its beginning
+    if (wide) return;
+    // On a phone the score fills the screen. Live begins with it; for the other views go past it.
+    if (id === 'live') window.scrollTo(0, 0);
+    else views.current.scrollIntoView();
   }
-  const panel = { tabbed: !wide, selected: tab ?? 'live' };
-  const isVisible = (id) => wide || id === panel.selected;
+  function seeMissed() {
+    clearMissed();
+    flushSync(() => setTab('live')); // a hidden view can't be scrolled to, so show it first
+    const button = views.current.querySelector('[data-over]');
+    button.closest('.feed').scrollIntoView();
+    button.focus({ preventScroll: true }); // the button that was pressed is gone
+  }
+  const selected = wide && !SHARED.includes(tab) ? 'live' : tab ?? 'live';
+  const panel = (id) => ({ id, selected, tabbed: !wide || SHARED.includes(id) });
+  const statusLine = <p className={`status ${label === 'Live' ? 'live' : ''}`}>{away && saved ? age : label}</p>;
+  const batting = ball?.score.batting ?? 'PUN';
+  const chart = <Race race={race} error={wholeError} />;
+  // Before the first balls are here we don't know which over is next.
+  const predict = match && (balls.length > 0 || match.lastSeq === 0)
+    && <PredictBar picks={picks} ball={balls[0]} over={balls.length ? thisOver(balls) : []} away={away} isLoggedIn={Boolean(session)} />;
+  const tabs = <Tabs tabs={wide ? TABS.filter(([id]) => SHARED.includes(id)) : TABS} selected={selected} select={select} />;
 
   return (
-    <>
-      {status === 'reconnecting' && (
-        <div className="notice">
-          <p>{away ? 'You are offline.' : 'Reconnecting...'} The score may be behind. Missed balls will fill in.</p>
-          <button onClick={retryNow}>Try now</button>
+    // The class sets the team colours: see .batting-CHE in styles.css.
+    <div className={`match batting-${batting}`}>
+      <section className="hero" id="match" tabIndex={-1} ref={hero} aria-label="Score">
+        {(ball || status === 'live') && <Stadium time={ball ? dayOf(ball.score) : 0} batting={batting} liveBall={liveBall} />}
+        <div className="notices">
+          {newVersion && (
+            <div className="notice" role="status">
+              <p>A new version of this page is ready.</p>
+              <button onClick={() => window.location.reload()}>Update</button>
+            </div>
+          )}
+          {status === 'reconnecting' && (
+            <div className="notice">
+              <p>{away ? 'You are offline.' : 'Reconnecting...'} The score may be behind. Missed balls will fill in.</p>
+              <button onClick={retryNow}>Try now</button>
+            </div>
+          )}
+          {onlySaved && (
+            <div className="notice">
+              <p>You are offline. This is the last score saved on this device. It catches up by itself.</p>
+              <button onClick={retryNow}>Try now</button>
+            </div>
+          )}
+          {label === 'Finished' && isAdmin && (
+            <div className="notice">
+              <p>This match has finished.</p>
+              <StartMatch label="Start again" matchId={matchId} token={session.token} onLoggedOut={onLoggedOut} />
+            </div>
+          )}
         </div>
-      )}
-      {onlySaved && (
-        <div className="notice">
-          <p>You are offline. This is the last score saved on this device. It catches up by itself.</p>
-          <button onClick={retryNow}>Try now</button>
+        <div className="foot">
+          {ball ? <Scoreboard ball={ball}>{statusLine}</Scoreboard> : statusLine}
+          {wide && predict}
         </div>
-      )}
-      {label === 'Finished' && isAdmin && (
-        <div className="notice">
-          <p>This match has finished.</p>
-          <StartMatch label="Start again" matchId={matchId} token={session.token} onLoggedOut={onLoggedOut} />
-        </div>
-      )}
+        <Moment ball={liveBall} card={saved?.card} latest={ball?.seq} />
+      </section>
+      {ball && <MiniScore ball={ball} shown={isPast} />}
 
-      <div id="match" tabIndex={-1} ref={top} />
-      {/* On a phone the head stays on screen and one view is shown under it. On a wide screen these are columns. */}
-      <div className="columns">
-        <div className="left">
-          <div className="head">
-            <p className={`status ${label === 'Live' ? 'live' : ''}`}>{away && saved ? age : label}</p>
-            {ball && <Scoreboard ball={ball} />}
-            {!wide && <Tabs tabs={TABS} selected={panel.selected} select={select} />}
-          </div>
-          <Panel id="predict" {...panel}>
-            {away && <Offline>Predictions need the internet.</Offline>}
-            {match
-              ? <Predict ball={balls[0]} over={balls.length ? thisOver(balls) : []} {...{ matchId, board, session, onLogin, onLoggedOut }} />
-              : <Waiting away={away} />}
-            {match && <Leaderboard board={board} error={boardError} retry={loadBoard} userId={session?.user.id} />}
+      <p className="simulated">
+        Simulated match, invented players.
+        {install && <button className="link" onClick={install}>Install app</button>}
+      </p>
+      {/* On a phone one view is shown at a time. On a wide screen there are two columns. */}
+      <div className="columns" ref={views}>
+        <div className="main">
+          {wide && tabs}
+          <Panel {...panel('live')}>
+            {/* key: a new match starts with every over closed again */}
+            {story
+              ? <Live key={story[0].loop} balls={story} onBatter={setBatter}>{chart}</Live>
+              : <><NoBalls {...{ status, match, retryNow, isAdmin, session, onLoggedOut, saved }} />{onlySaved && race && chart}</>}
           </Panel>
+          <Panel {...panel('card')}><Scorecard saved={saved} age={age} error={cardError} retry={loadCard} offline={away} onBatter={setBatter}>{onlySaved && race && chart}</Scorecard></Panel>
         </div>
-        <div className="middle">
-          <Panel id="live" {...panel}>
-            {balls.length > 0
-              ? <><Crease balls={balls} /><Feed balls={balls} wide={wide} /></>
-              : <NoBalls {...{ status, match, retryNow, isAdmin, session, onLoggedOut, saved }} />}
-          </Panel>
-          <Panel id="card" {...panel}><Scorecard saved={saved} age={age} error={cardError} retry={loadCard} offline={away} /></Panel>
-        </div>
-        <div className="right">
-          <Panel id="ask" {...panel}>
+        <div className="rail">
+          <Panel {...panel('ask')}>
             {away && <Offline>Questions need the internet.</Offline>}
             {match ? <Ask matchId={matchId} session={session} /> : <Waiting away={away} />}
           </Panel>
-          <Panel id="chat" {...panel}>
+          <Panel {...panel('chat')}>
             {away && <Offline>Chat needs the internet.</Offline>}
             {match
-              ? <Chat visible={isVisible('chat')} error={chatError} retry={loadChat} {...{ matchId, messages, addMessage, session, onLogin, onLoggedOut }} />
+              ? <Chat visible={wide || selected === 'chat'} error={chatError} retry={loadChat} {...{ matchId, messages, addMessage, session, onLogin, onLoggedOut }} />
+              : <Waiting away={away} />}
+          </Panel>
+          <Panel {...panel('points')}>
+            {away && <Offline>Points need the internet.</Offline>}
+            {match
+              ? <><Points {...{ picks, session, onLogin }} /><Leaderboard board={board} error={boardError} retry={loadBoard} userId={session?.user.id} /></>
               : <Waiting away={away} />}
           </Panel>
         </div>
       </div>
 
+      <Missed missed={missed} onSee={seeMissed} onClose={() => { clearMissed(); hero.current.focus({ preventScroll: true }); }} />
+      {batter && saved && (
+        <BatterCard who={batter} card={saved.card} balls={whole?.[0].loop === saved.card.loop ? whole : null} onClose={() => setBatter(null)} />
+      )}
+
+      {/* Always under the thumb. While typing a message or a question the bar makes room. */}
+      {!wide && <div className="dock">{!['chat', 'ask'].includes(selected) && predict}{tabs}</div>}
+
       {/* Always on the page, because screen readers only notice changes inside an existing region. */}
       <p className="sr-only" aria-live="polite">{spoken}</p>
-    </>
+    </div>
   );
+}
+
+/** Gives [ref, isPast]. isPast: the element with this ref has been scrolled away, except for its last 60 pixels. */
+function usePast() {
+  const element = useRef(null);
+  const [isPast, setIsPast] = useState(false);
+  useEffect(() => {
+    const observer = new IntersectionObserver((entries) => setIsPast(!entries.at(-1).isIntersecting), { rootMargin: '-60px 0px 0px 0px' });
+    observer.observe(element.current);
+    return () => observer.disconnect();
+  }, []);
+  return [element, isPast];
 }
 
 const Offline = ({ children }) => <p className="offline">You are offline. {children}</p>;
@@ -122,7 +196,7 @@ function statusText(status, match, balls) {
 
 /** What the Live view says before it has a ball to show. */
 function NoBalls({ status, match, retryNow, isAdmin, session, onLoggedOut, saved }) {
-  if (status === 'error' && saved) return <p className="offline">You are offline. Ball by ball needs the internet. The scorecard is saved on this device.</p>;
+  if (status === 'error' && saved) return <p className="offline">You are offline. Ball by ball needs the internet. The scorecard and the race are saved on this device.</p>;
   if (status === 'error') {
     return (
       <div className="placeholder">
